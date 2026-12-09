@@ -184,6 +184,7 @@ possível.
     docs/CONFORMIDADE.md  mapa de validação — cada critério de §12, o mecanismo e o tipo
     docs/adapters/      contrato de adaptador por linguagem
     docs/adr/           decisões deste repositório
+    docs/specs/         especificações funcionais do que ainda vai ser construído
     evals/              fixtures e testes dos scripts
     scripts/validate.sh    validação do próprio produto antes do release
     scripts/capture-usage.sh  recaptura as saídas reais que o USAGE publica

@@ -280,6 +280,10 @@ dizer isso em vez de instalar.
 7. **Segundo adaptador de linguagem.** É o que vai revelar onde o contrato de
    quatro verbos está errado.
 8. **Piloto de modularização** em repositório real, já com o harness instalado.
+9. **SBOM e catraca de vulnerabilidade.** Especificado em
+   [`docs/specs/sbom.md`](specs/sbom.md), decisão no ADR 0002 (proposto). É o
+   primeiro gate que não depende do adaptador de linguagem; a implementação está
+   quebrada em sete issues na §12 da especificação, a primeira delas normativa.
 
 ---
 
@@ -291,7 +295,8 @@ dizer isso em vez de instalar.
 | Formato do arquivo de teto de autonomia | mantenedor | fase 1 | **fechada:** `.harness/harness.json → autonomy_ceiling`, enum validado, o valor gravado vence a flag (A7) |
 | Repositório piloto | mantenedor | passo 4 da §9 | aberta |
 | Segunda linguagem a suportar | evidência de uso | validação do contrato | aberta |
+| Ferramentas, limiar e cadência do gate de vulnerabilidade | mantenedor | passo 9 da §9 | aberta: seis decisões com default proposto em `docs/specs/sbom.md` §11 |
 
 Decisão fechada fica na tabela com o resultado em vez de sair dela: o valor deste
 documento é registrar o que foi decidido, e uma linha apagada não conta a
-história. Nenhuma das duas abertas bloqueia usar o que já existe.
+história. Nenhuma das abertas bloqueia usar o que já existe.
