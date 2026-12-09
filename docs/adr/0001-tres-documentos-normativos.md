@@ -16,7 +16,9 @@ Três documentos formam a **cadeia normativa**, e é dela que a ordem fala. Outr
 documentos existem e não a contradizem: `docs/adapters/README.md` é contrato de
 extensão (normativo dentro do seu escopo, e o `validate.sh` o exige presente),
 `CONFORMIDADE.md` é derivado e descritivo — se divergir do `HARNESS.md`, o
-`HARNESS.md` manda — e `USAGE.md` é guia de uso. Nenhum deles cria regra.
+`HARNESS.md` manda —, `USAGE.md` é guia de uso, e `docs/specs/` é especificação
+funcional do que ainda vai ser construído: propõe regra, e ela só passa a valer
+quando entra no `HARNESS.md`. Nenhum deles cria regra.
 
 ## Consequências
 A rastreabilidade é verificável por script e roda no CI. Duas regras da primeira
