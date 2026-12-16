@@ -23,6 +23,12 @@ confiança.
   anterior ficava congelada para sempre. Agora a que tem marca passa por
   `write_marked` — reescrita se intocada, pulada e relatada se editada. Config
   sem marca continua sendo do projeto e continua intocada.
+- **Arquivo do projeto que só citava a marca era sobrescrito** (#32). O teste de
+  "é nosso" era a palavra `harness-generated:` em qualquer linha; sem `sha=` o
+  hash registrado vinha vazio, a comparação não barrava, e o arquivo era
+  reescrito. Agora `write_marked` e a config de fronteira exigem a marca inteira
+  (`harness-generated: <versão> sha=<hex>`); o resto é do projeto e é pulado
+  com relato.
 ### Corrigido — comandos em duas cópias divergentes (#14)
 - `/plan`, `/review`, `/stats` e `/ship` passam a vir de **uma fonte só**
   (`assets/commands/`) e de **um instalador só** (`scripts/gen-commands.sh`),

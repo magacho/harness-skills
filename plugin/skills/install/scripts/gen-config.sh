@@ -47,7 +47,9 @@ write_marked() {  # write_marked <caminho-relativo> <abre-comentario> [fecha]
   local rel="$1" ab="$2" fe="${3:-}" dest="$root/$1" body sha marca first rest
   body="$(cat)"
   if [[ -e "$dest" ]]; then
-    if ! grep -q 'harness-generated:' "$dest"; then
+    # A marca inteira (versão + sha), não a palavra solta: arquivo do projeto que
+    # só CITE "harness-generated:" não tem sha para comparar e seria reescrito.
+    if ! grep -qE 'harness-generated: [^ ]+ sha=[0-9a-f]+' "$dest"; then
       pulados+=("$rel — existe e não é nosso; nunca sobrescrevemos edição manual")
       return 0
     fi
@@ -200,7 +202,10 @@ if [[ "$fase" == 1 ]]; then
     # está intocada e pula (relatando) se foi editada. Sem isso, a config gerada
     # por uma versão anterior ficava congelada para sempre — o teste do "já
     # existe" não distinguia a nossa da do projeto (#10).
-    if [[ ! -e "$root/$bcfg" ]] || grep -q 'harness-generated:' "$root/$bcfg"; then
+    # A marca inteira (versão + sha), não a palavra solta: uma config do projeto
+    # que só CITE "harness-generated:" num comentário não tem sha, e write_marked
+    # a reescreveria por falta de hash para comparar.
+    if [[ ! -e "$root/$bcfg" ]] || grep -qE 'harness-generated: [^ ]+ sha=[0-9a-f]+' "$root/$bcfg"; then
       local_cfg=$("$here/adapters/$adapter.sh" generate-config "$root" "$(IFS=,; echo "${targets[*]}")" \
         | grep -v 'harness-generated:')
       write_marked "$bcfg" "//" <<<"$local_cfg"
