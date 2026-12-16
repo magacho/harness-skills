@@ -185,6 +185,31 @@ grep -q 'gate-size.sh' plugin/skills/install/scripts/scaffold.sh \
   && grep -q -- '--verificado ".harness/gate-size.sh"' plugin/skills/install/scripts/scaffold.sh \
   || err "o /ship do modo B não cita o gate de tamanho"
 
+echo "→ subagente mora em um lugar só, e os dois modos o instalam (#4)"
+GA=plugin/skills/install/scripts/gen-agents.sh
+[[ -x $GA ]] || err "gen-agents.sh ausente: o modo A volta a não receber subagente"
+[[ -f $IA/agents/architect.md ]] || err "architect.md ausente da fonte única"
+[[ -z "$(find $IA/template -path '*agents/*' 2>/dev/null)" ]] \
+  || err "o template tem cópia própria de agente — o modo A ficou sem ele assim"
+for f in gen-config.sh scaffold.sh; do
+  S=plugin/skills/install/scripts/$f
+  grep -q 'gen-agents.sh' $S || err "$f não instala subagente pelo instalador único"
+  # Ordem: o /review só delega se o agente já estiver no disco.
+  [[ $(grep -n 'gen-agents.sh"' $S | head -1 | cut -d: -f1) -lt $(grep -n 'gen-commands.sh"' $S | head -1 | cut -d: -f1) ]] \
+    || err "$f instala comandos antes dos agentes: o /review sai sem delegar"
+done
+# G2 → R5: read-only é permissão, não pedido. Edit/Write/Bash no frontmatter
+# transformam o auditor em emendador.
+grep -qx 'tools: Read, Grep, Glob' $IA/agents/architect.md \
+  || err "o architect ganhou ferramenta de escrita ou shell (G2 → R5)"
+grep -q 'NÃO repete' $IA/agents/architect.md || err "o architect não declara o que não repete (G3 → R9)"
+# C6/P7 → R7: o vocabulário do template não entra no agente que vai para legado.
+grep -qE 'modules/(data|domain|api|web|shared)|dependency-cruiser' $IA/agents/architect.md \
+  && err "o architect cita vocabulário do template: no legado é fronteira inventada"
+# C4 → R1: citar subagente inexistente conta como instrução falsa.
+grep -q 'subagente' plugin/skills/audit/scripts/check-claims.sh \
+  || err "check-claims.sh não verifica referência a subagente"
+
 echo "→ nenhum asset existe em duas árvores sem justificativa declarada"
 # O guard genérico que faltou nas três vezes: em vez de descobrir a próxima cópia
 # por acidente num repositório de alguém, reprova qualquer nome de arquivo que
@@ -379,7 +404,8 @@ v=$(jq -r '.version' plugin/.claude-plugin/plugin.json)
 [[ -n "$v" && "$v" != null ]] || err "plugin.json sem versão"
 [[ "$(jq -r '.metadata.version' .claude-plugin/marketplace.json)" == "$v" ]] \
   || err "marketplace.json divergiu de plugin.json ($v)"
-for f in plugin/skills/install/scripts/gen-config.sh plugin/skills/install/scripts/scaffold.sh; do
+for f in plugin/skills/install/scripts/gen-config.sh plugin/skills/install/scripts/scaffold.sh \
+         plugin/skills/install/scripts/gen-agents.sh; do
   grep -q "^VERSION=\"$v\"\$" "$f" \
     || err "$f não está em $v — arquivo gerado sairia com marca de versão errada (D3)"
 done

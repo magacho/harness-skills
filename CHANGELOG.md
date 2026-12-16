@@ -44,6 +44,30 @@ confiança.
 - Eval `92-comandos`: compara o conjunto instalado nos dois modos e afirma que a
   diferença é só a esperada.
 
+### Corrigido — o modo A não instalava subagente nenhum (#4)
+- O `architect` passa a ser instalado **nos dois modos**, de uma fonte só
+  (`assets/agents/architect.md`) e de um instalador só (`scripts/gen-agents.sh`),
+  chamado antes do `gen-commands.sh` — por isso o `/review` do legado agora
+  delega a ele. O template não tem mais cópia própria do agente.
+- A fronteira que o agente audita é a do repositório real (`C6, P7 → R7`): os
+  módulos vêm do plano no modo A e do disco, já renomeados, no modo B. Saíram
+  `modules/data`, `api/contracts` e `.dependency-cruiser.js` do texto; o destino
+  `REGRA` aponta para a config de fronteira que existe, ou diz que não há uma.
+- Read-only por permissão (`G2 → R5`): `tools: Read, Grep, Glob` — o `Bash` saiu,
+  e o `model: opus` também: o custo é escolha do projeto, não do harness.
+  Declara o que não repete (`G3 → R9`): gate de fronteira, gate de tamanho e a
+  parte do `/review`. Nunca emenda `CLAUDE.md`, `.claude/**` nem `.harness/**`
+  (`G6 → R6`).
+- Marca `harness-generated` com hash, como hooks e gates (`D3 → R10`): agente
+  nosso e intocado é atualizado na reinstalação; editado à mão é preservado. O
+  plano (`plan-install.sh`) lista o agente entre os arquivos da fase 1.
+- `check-claims.sh` verifica "subagente `x`" no `CLAUDE.md` e em
+  `.claude/commands/*.md`: agente citado sem `.claude/agents/x.md` conta como
+  instrução falsa (`C4 → R1`). Os embutidos do Claude Code não contam.
+- Eval `93-agentes`; `validate.sh` reprova cópia do agente no template, agente
+  com ferramenta de escrita, vocabulário de template no asset e instalador que
+  escreva comando antes de agente.
+
 ### Adicionado — C5 medido no repositório alvo
 - **`audit/scripts/context-size-status.sh`** — mede as linhas de cada `CLAUDE.md`
   (raiz ~60, módulo ~15; `.claude/CLAUDE.md` conta como raiz) e sai 1 listando

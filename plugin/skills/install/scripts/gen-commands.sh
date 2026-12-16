@@ -15,8 +15,9 @@
 #
 # Onde o comportamento PRECISA diferir entre os modos, a diferença é derivada do
 # estado real do repositório, nunca mantida como segunda cópia:
-#   - /review delega ao subagente `architect` só se ele estiver instalado. O
-#     modo B instala; o modo A não instala agente nenhum. O asset marca o trecho
+#   - /review delega ao subagente `architect` só se ele estiver instalado. Os
+#     dois modos o instalam (gen-agents.sh, antes deste), mas o projeto pode
+#     não tê-lo — e aí delegar seria instrução falsa. O asset marca o trecho
 #     com `<!-- se-instalado: <caminho> -->` … `<!-- fim-se-instalado -->`.
 #   - /ship cita só comando que o chamador verificou (C4 → R1): no modo A, o que
 #     passou na hora da instalação; no modo B, o que o template declara.

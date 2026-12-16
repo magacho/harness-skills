@@ -165,7 +165,8 @@ if [[ $modo == scaffold ]]; then
   add ".harness/harness.json" scaffold
 else
   for f in .claude/hooks/on-edit.sh .claude/hooks/verify.sh .claude/hooks/guard-prod.sh \
-           .claude/hooks/cleanup.sh .claude/commands/plan.md .claude/commands/review.md \
+           .claude/hooks/cleanup.sh .claude/agents/architect.md \
+           .claude/commands/plan.md .claude/commands/review.md \
            .claude/commands/ship.md .claude/settings.json .harness/harness.json \
            .harness/gate-boundaries.sh .harness/gate-size.sh; do add "$f" 1; done
   [[ $adapter != null ]] && { add ".harness/adapters/node.sh" 1; add "$bcfg" 1; }
