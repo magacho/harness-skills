@@ -17,7 +17,8 @@ echo "→ audit / test-status (dimensão dos testes, sem rodar teste)"
 TS=$W/audit-ts; cp -a $F/legado-com-ciclos $TS
 printf 'it("a", () => {});\nit.skip("b", () => {});\n' > $TS/test/cobrar.test.js
 t "conta arquivos e casos de teste"       "$A/test-status.sh $TS | jq -e '.arquivos_de_teste==2 and .casos==2 and .pulados==1'"
-t "skip condicional é relatado à parte"  "$A/test-status.sh $TS | jq -e '.condicionais==0'"
+t "skip condicional é relatado à parte, fora de pulados" \
+  "cp -a $TS $TS-py && printf 'import pytest\\n@pytest.mark.skipif(True, reason=\"x\")\\ndef test_a(): pass\\n@pytest.mark.xfail\\ndef test_b(): pass\\n' > $TS-py/test_cond.py && $A/test-status.sh $TS-py | jq -e '.condicionais==2 and .pulados==1'"
 t "aponta o arquivo que já tem skip"      "$A/test-status.sh $TS | jq -e '.com_pulado_ou_focado[0].arquivo==\"test/cobrar.test.js\"'"
 t "teste não conta como código"           "$A/test-status.sh $TS | jq -e '.arquivos_de_codigo==6'"
 t "sem CI, ci_roda_teste é null, não false" "$A/test-status.sh $TS | jq -e '.ci_roda_teste==null'"
