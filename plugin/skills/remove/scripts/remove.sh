@@ -62,22 +62,28 @@ for rel in "${claude_mds[@]+"${claude_mds[@]}"}"; do
   classificar "$rel" || true
 done
 
-# .claude/** — o que tem marca segue a regra; o que não tem é do projeto, com
-# uma exceção: comando que a 0.3.0 copiava sem marca e que está byte a byte
-# igual ao asset. Byte a byte igual é prova melhor que a marca.
+# .claude/** — o que tem marca segue a regra; o que não tem é do projeto. Até
+# a 0.3.0 os comandos saíam sem marca: um comando sem marca com a descrição
+# exata de um dos nossos provavelmente é nosso, mas sem marca não há como saber
+# se foi editado. Fica, e vai para o relatório.
 if [[ -d "$root/.claude" ]]; then
   mapfile -t claude_files < <(cd "$root" && find .claude -type f 2>/dev/null | sort)
   for rel in "${claude_files[@]+"${claude_files[@]}"}"; do
     [[ "$rel" == .claude/settings.json ]] && continue               # tratado abaixo
     classificar "$rel" && continue
     case "$rel" in
-      .claude/commands/plan.md|.claude/commands/review.md|.claude/commands/stats.md)
-        if cmp -s "$root/$rel" "$assets/retrofit/commands/$(basename "$rel")"; then
-          remover+=("$rel")
+      .claude/commands/plan.md|.claude/commands/review.md|.claude/commands/stats.md|.claude/commands/ship.md)
+        c=$(basename "$rel" .md)
+        if [[ "$c" == ship ]]; then desc="description: Prepara o PR — verifica, resume, entrega"
+        else desc=$(sed -n 2p "$assets/commands/$c.md"); fi
+        if [[ "$(sed -n 2p "$root/$rel")" == "$desc" ]]; then
+          pendencias+=("$rel parece o /$c do harness, mas sem marca (instalado até a 0.3.0). Sem marca não há como saber se foi editado, então fica: apague à mão se não for do projeto")
         fi ;;
-      .claude/commands/ship.md)
-        if [[ "$(sed -n 2p "$root/$rel")" == "description: Prepara o PR — verifica, resume, entrega" ]]; then
-          pendencias+=(".claude/commands/ship.md parece o /ship do harness, mas sem marca (instalado até a 0.3.0, ou vindo do template do scaffold). Sem marca não há como saber se foi editado, então fica: revise os gates que ele cita")
+      .claude/agents/architect.md)
+        # O subagente vem do template sem marca. No modo B ele é do projeto desde
+        # o primeiro commit; igual byte a byte ao asset, vale perguntar.
+        if cmp -s "$root/$rel" "$assets/template/.claude/agents/architect.md"; then
+          pendencias+=("$rel é idêntico ao subagente do template do harness, mas sem marca: fica. Apague à mão se não quiser mais o architect (e o /review deixa de delegar a ele)")
         fi ;;
     esac
   done

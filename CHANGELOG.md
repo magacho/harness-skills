@@ -5,6 +5,27 @@ confiança.
 
 ## [Não lançado]
 
+### Corrigido — comandos em duas cópias divergentes (#14)
+- `/plan`, `/review`, `/stats` e `/ship` passam a vir de **uma fonte só**
+  (`assets/commands/`) e de **um instalador só** (`scripts/gen-commands.sh`),
+  chamado pelo `gen-config.sh` (modo A) e pelo `scaffold.sh` (modo B). O
+  template não tem mais cópia própria de nenhum deles.
+- O `/plan` do modo B ganha a família E do `HARNESS.md` §5 (E3, E5, E6, E7): era
+  justamente o projeto novo que recebia a especificação mais fraca.
+- O `/ship` do modo B é gerado como o do modo A e passa a rodar o gate de
+  tamanho, que nunca tinha entrado ali desde 0.2.5.
+- A diferença legítima do `/review` (delegar ao `architect`) virou bloco
+  condicional ao estado real: entra se `.claude/agents/architect.md` existe no
+  repositório, some se não existe.
+
+### Adicionado — o guard genérico que faltou três vezes
+- `validate.sh` reprova cópia de comando nos assets, `ship.md` estático, e
+  instalador que escreva comando fora do `gen-commands.sh`.
+- `validate.sh` reprova **qualquer** nome de arquivo presente em mais de uma
+  árvore de `assets/` sem justificativa declarada em `DUPLICATA_JUSTIFICADA`.
+- Eval `92-comandos`: compara o conjunto instalado nos dois modos e afirma que a
+  diferença é só a esperada.
+
 Instalar tinha porta de entrada e nenhuma de saída. `HARNESS.md` §1 diz que o
 harness pode ser "instalado, revisado ou **removido**", e remover era texto em
 relatório. Para um produto que escreve em repositório alheio, isso é lacuna de
@@ -23,7 +44,7 @@ adoção: quem hesita em instalar hesita porque não sabe como sair.
   fica tudo o que o projeto escreveu, inclusive depois. Hook editado à mão fica
   no disco **e registrado**: desregistrá-lo desligaria a regra do time.
 - Arquivo que fica e cita `.harness/` é apontado como instrução falsa (C4).
-- Eval `85-remocao`: instala, remove, e compara a árvore com o fixture byte a
+- Eval `97-remocao`: instala, remove, e compara a árvore com o fixture byte a
   byte, menos o `CLAUDE.md` editado à mão, que sobrevive.
 
 ### Mudado — a instalação passa a deixar o caminho de volta
@@ -35,7 +56,8 @@ adoção: quem hesita em instalar hesita porque não sabe como sair.
   nossas **ficam** e vão para o relatório: apagá-las poderia afrouxar uma trava
   do projeto (A7 → R5).
 - **`/plan`, `/review`, `/stats` e `/ship` saem com marca**, como comentário
-  YAML logo depois do `---` do frontmatter. Sem ela não havia como distinguir o
+  YAML logo depois do `---` do frontmatter, posta pelo `gen-commands.sh` (a
+  fonte única do #14), nos dois modos. Sem ela não havia como distinguir o
   comando que instalamos do que o projeto escreveu.
 - **`/ship` deixou de sobrescrever o do projeto.** Era reescrito em toda
   instalação, sem marca, por cima do que existisse. Agora segue D3 como o resto;

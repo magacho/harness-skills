@@ -30,9 +30,10 @@ os mesmos).
 | `70-catraca-tamanho` | grandeza: o número não sobe, `--tighten`, `--rename` |
 | `75-telemetria` | a trilha: registra sem falhar, sem vazar e sem falar; e o leitor não confunde zero com ausência de dado |
 | `80-sem-adaptador` | D4: a lacuna é dita, e a catraca de tamanho continua valendo |
-| `85-remocao` | `harness:remove`: instala, remove, e a árvore volta byte a byte — menos o arquivo editado à mão |
 | `90-scaffold` | modo B: nomes do domínio real, baselines vazios, teto absoluto |
+| `92-comandos` | os dois modos instalam os comandos da mesma fonte; a diferença é só a derivada do estado |
 | `95-fumaca` | V9 de ponta a ponta, com a ferramenta de verdade |
+| `97-remocao` | `harness:remove`: instala, remove, e a árvore volta byte a byte — menos o arquivo editado à mão |
 
 **Cada caso monta o próprio repositório**, por `legado_instalado <nome>`. Antes
 havia um `$W/legado` atravessando meia suíte: a ordem dos blocos era carregada e

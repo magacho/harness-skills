@@ -77,8 +77,14 @@ t "o pendente é dito, não silenciado (D4)" \
 echo "→ remove / modo B: sai a maquinaria, fica o projeto"
 N=$W/rm-novo; mkdir -p "$N"
 "$I/scaffold.sh" "$N" --owner "Dona Eval" >/dev/null 2>&1
-t "o /stats do scaffold sai com marca"    "sed -n 2p $N/.claude/commands/stats.md | grep -q 'harness-generated:'"
+t "os comandos do scaffold saem com marca" \
+  "[ \$(grep -l 'harness-generated:' $N/.claude/commands/{plan,review,stats,ship}.md | wc -l) -eq 4 ]"
+t "o /review do scaffold delega ao architect (pré-condição)" "grep -q architect $N/.claude/commands/review.md"
 "$RM" "$N" --apply > "$W/rm-novo.json" 2>/dev/null
+t "o /review com delegação ao architect sai (marcado e intocado)" \
+  "jq -e '.remover | index(\".claude/commands/review.md\")' $W/rm-novo.json"
+t "o architect sem marca fica, e é dito" \
+  "[ -f $N/.claude/agents/architect.md ] && jq -e '[.pendencias[] | select(test(\"architect\"))] | length==1' $W/rm-novo.json"
 t ".harness/ e os hooks saem"             "[ ! -e $N/.harness ] && [ ! -e $N/.claude/hooks ]"
 t "o código do scaffold fica"             "[ -f $N/modules/domain/src/invoice.ts ]"
 t "settings.json sem hook nem marca do harness" \
