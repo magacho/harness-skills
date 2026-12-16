@@ -3,8 +3,11 @@ name: claude-review
 # Os PRs deste repositório são escritos por sessões Opus; quem revisa aqui é
 # Sonnet, para que a revisão não compartilhe os mesmos pontos cegos do autor.
 #
-# Precisa do secret ANTHROPIC_API_KEY em Settings > Secrets and variables >
-# Actions. A chave nunca entra no código: só o nome do secret aparece aqui.
+# Precisa de um destes secrets em Settings > Secrets and variables > Actions >
+# Repository secrets (não em Environments, Codespaces, Dependabot nem Variables):
+#   ANTHROPIC_API_KEY        chave da API (console.anthropic.com), cobrada por uso;
+#   CLAUDE_CODE_OAUTH_TOKEN  gerado com `claude setup-token`, usa a assinatura.
+# A chave nunca entra no código: só o nome do secret aparece aqui.
 #
 # PRs vindos de fork não recebem secrets em `pull_request`, então neles este
 # job falha sem expor nada. Rascunhos são pulados; a revisão roda quando o PR
@@ -40,6 +43,7 @@ jobs:
       - uses: anthropics/claude-code-action@v1
         with:
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           track_progress: true
           prompt: |
             REPO: ${{ github.repository }}
