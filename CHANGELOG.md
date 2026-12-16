@@ -13,6 +13,9 @@ confiança.
   aprovada com os defaults e ainda não incorporada ao `HARNESS.md`.
 - `ops/CLAUDE.md` do template cai de 19 para 15 linhas, dentro do alvo de módulo
   de C5. Mesmo conteúdo, sem a frase introdutória que a tabela já dizia.
+- `docs/SDLC.md`: o ciclo de desenvolvimento em quatro diagramas — ciclo de uma
+  mudança, gate de fim de turno, camadas de verificação, adoção à remoção —, com
+  fonte em `docs/sdlc/`.
 
 ### Adicionado — instrução de outra ferramenta vira achado (#11, ADR 0003)
 - `detect-stack.sh` ganha `instrucoes_de_outras_ferramentas`: `AGENTS.md`,
