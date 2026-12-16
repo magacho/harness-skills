@@ -5,6 +5,27 @@ confiança.
 
 ## [Não lançado]
 
+### Corrigido — comandos em duas cópias divergentes (#14)
+- `/plan`, `/review`, `/stats` e `/ship` passam a vir de **uma fonte só**
+  (`assets/commands/`) e de **um instalador só** (`scripts/gen-commands.sh`),
+  chamado pelo `gen-config.sh` (modo A) e pelo `scaffold.sh` (modo B). O
+  template não tem mais cópia própria de nenhum deles.
+- O `/plan` do modo B ganha a família E do `HARNESS.md` §5 (E3, E5, E6, E7): era
+  justamente o projeto novo que recebia a especificação mais fraca.
+- O `/ship` do modo B é gerado como o do modo A e passa a rodar o gate de
+  tamanho, que nunca tinha entrado ali desde 0.2.5.
+- A diferença legítima do `/review` (delegar ao `architect`) virou bloco
+  condicional ao estado real: entra se `.claude/agents/architect.md` existe no
+  repositório, some se não existe.
+
+### Adicionado — o guard genérico que faltou três vezes
+- `validate.sh` reprova cópia de comando nos assets, `ship.md` estático, e
+  instalador que escreva comando fora do `gen-commands.sh`.
+- `validate.sh` reprova **qualquer** nome de arquivo presente em mais de uma
+  árvore de `assets/` sem justificativa declarada em `DUPLICATA_JUSTIFICADA`.
+- Eval `92-comandos`: compara o conjunto instalado nos dois modos e afirma que a
+  diferença é só a esperada.
+
 ### Adicionado — C5 medido no repositório alvo
 - **`audit/scripts/context-size-status.sh`** — mede as linhas de cada `CLAUDE.md`
   (raiz ~60, módulo ~15; `.claude/CLAUDE.md` conta como raiz) e sai 1 listando
@@ -15,7 +36,7 @@ confiança.
 - O relatório do audit ganhou a seção *Tamanho do contexto (C5)*: o excesso é
   achado com arquivo e número, e vai para *Remover*.
 
-### Corrigido
+### Corrigido — contagem de CLAUDE.md de módulo
 - `detect-stack.sh → claude_md_module_count` contava `CLAUDE.md` dentro de
   `dist/`, `build/`, `.next/`… — o `find` próprio só podava `node_modules`. Agora
   vem da mesma medição.
