@@ -1,0 +1,54 @@
+{
+  "harness_version": "0.2.9",
+  "owner": "Dona Antiga <antiga@exemplo>",
+  "autonomy_ceiling": "supervisionado",
+  "anti_loop_tries": 3,
+  "formatter": null,
+  "boundary": {
+    "adapter": "node",
+    "config": ".dependency-cruiser.cjs",
+    "targets": [
+      "src"
+    ]
+  },
+  "size": {
+    "ceiling": 400,
+    "targets": [
+      "src"
+    ],
+    "extensions": [
+      "ts",
+      "tsx",
+      "mts",
+      "cts",
+      "js",
+      "jsx",
+      "mjs",
+      "cjs",
+      "py",
+      "go",
+      "java",
+      "kt",
+      "rb",
+      "rs",
+      "php",
+      "cs",
+      "sh"
+    ],
+    "exclude": [
+      "*.d.ts",
+      "*.generated.*",
+      "*.min.js",
+      "*.pb.go",
+      "*_pb2.py",
+      "*.snap",
+      "*-lock.json"
+    ]
+  },
+  "gates": {
+    "boundaries": true,
+    "size": true,
+    "lint": "npm run lint",
+    "typecheck": null
+  }
+}
