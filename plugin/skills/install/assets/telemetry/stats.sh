@@ -196,7 +196,7 @@ cobertura=$(jq -c '
                       elif ($g[$k] == null or $g[$k] == false) then "desligado"
                       else "ligado" end;
   (.gates // {}) as $g
-  | ([ "boundaries", "size", "lint", "typecheck" ] | map({nome: ., estado: estado($g; .)}))
+  | ([ "boundaries", "size", "tests_count", "lint", "typecheck" ] | map({nome: ., estado: estado($g; .)}))
     + [{nome: "formatter", estado: (if (.formatter // null) == null then "desligado" else "ligado" end)}]
   | {ligados: [.[] | select(.estado == "ligado") | .nome],
      lacunas: [.[] | select(.estado != "ligado") | "\(.nome) (\(.estado))"]}' "$cfg")

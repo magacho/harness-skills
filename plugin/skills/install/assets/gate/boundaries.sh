@@ -25,7 +25,7 @@ baseline="$here/baseline.json"
 scope=""; as_json=0; tighten=0
 while [[ $# -gt 0 ]]; do
   case "$1" in
-    --scope) scope="${2:-}"; shift 2 ;;
+    --scope) scope="${2:-}"; shift 2 || { echo "uso: $1 exige $((2 - 1)) valor(es)" >&2; exit 64; } ;;
     --json) as_json=1; shift ;;
     --tighten) tighten=1; shift ;;
     *) echo "argumento desconhecido: $1" >&2; exit 64 ;;

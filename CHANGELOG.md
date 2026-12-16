@@ -26,6 +26,31 @@ confiança.
 - `check-claims.sh` verifica `CLAUDE.md`/`AGENTS.md` de módulo, a partir do
   diretório do módulo.
 
+### Adicionado — catraca de casos de teste (T4) e dimensão dos testes no audit
+- `.harness/gate-tests-count.sh`: o número de casos de teste por arquivo não
+  desce, e o de pulados (`.skip`, `xit`, `@pytest.mark.skip`, `t.Skip`) e
+  focados (`.only`, `fit`) não sobe. Conta por padrão textual em JS/TS, Python e
+  Go, sem runner. Baseline em `.harness/baseline-tests.json`, gravado na fase 2;
+  `--tighten` só aperta, `--init` recusa afrouxar sem `--force`, `--rename` move.
+  Arquivo de teste apagado reprova mesmo fora do escopo da sessão: `rm` não
+  passa pelo hook de edição — e por isso o `verify.sh` roda a catraca de testes
+  também quando o escopo da sessão está vazio. Go conta só `TestXxx(t *testing.T)`.
+  Em Python, pulado é só o skip incondicional (`@pytest.mark.skip`,
+  `@unittest.skip`, `pytest.skip(`); `skipif` e `xfail` ficam fora da catraca e
+  o audit os relata como `condicionais`.
+- Os três gates (`gate-tests-count`, `gate-size`, `gate-boundaries`) saem 64 com
+  argumento faltando (`--scope` sem valor, `--rename a`). Antes, `shift` falhava
+  sem consumir nada e o laço de argumentos girava para sempre.
+- `verify.sh` chama a catraca depois da de tamanho; `smoke-test.sh` prova com um
+  `.skip` plantado (T9); modo A e modo B instalam igual; `harness:remove` leva o
+  baseline; `/stats` mostra `tests_count` na cobertura.
+- `test-status.sh` no audit: runner declarado, arquivos e casos de teste,
+  pulados e focados, razão teste/código, cobertura configurada e se o CI roda a
+  suíte. Não executa teste. Seção *Testes* no relatório.
+- Norma: `HARNESS.md` 2.3 ganha a família T (T1–T9, 67 regras), `INTENT.md` 1.2
+  o fracasso nº 10, `PLAN.md` o passo 9. T1–T3 e T5–T8 são norma sem mecanismo
+  ainda, declarados em `CONFORMIDADE.md` §6.
+
 ## [0.4.0] — 2026-12-16
 
 A 0.3.0 registrava o que o harness fazia, mas ele só tinha ida: instalava e não

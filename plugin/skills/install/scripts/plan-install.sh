@@ -197,10 +197,11 @@ else
            .claude/hooks/cleanup.sh .claude/agents/architect.md \
            .claude/commands/plan.md .claude/commands/review.md \
            .claude/commands/ship.md .claude/settings.json .harness/harness.json \
-           .harness/gate-boundaries.sh .harness/gate-size.sh; do add "$f" 1; done
+           .harness/gate-boundaries.sh .harness/gate-size.sh .harness/gate-tests-count.sh; do add "$f" 1; done
   [[ $adapter != null ]] && { add ".harness/adapters/node.sh" 1; add "$bcfg" 1; }
   [[ $adapter != null ]] && add ".harness/baseline.json" 2
   add ".harness/baseline-size.json" 2
+  add ".harness/baseline-tests.json" 2
   add "CLAUDE.md" 3
   for m in "${modulos[@]}"; do add "$m/CLAUDE.md" 3; done
 fi

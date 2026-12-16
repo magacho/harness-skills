@@ -103,7 +103,7 @@ if [[ -d "$root/.harness" ]]; then
   for rel in "${harness_files[@]+"${harness_files[@]}"}"; do
     classificar "$rel" && continue
     case "$rel" in
-      .harness/harness.json|.harness/baseline.json|.harness/baseline-size.json|\
+      .harness/harness.json|.harness/baseline.json|.harness/baseline-size.json|.harness/baseline-tests.json|\
       .harness/settings.proposto.json|.harness/settings.harness.json|\
       .harness/settings.antes.json|.harness/settings.antes.ausente|\
       .harness/CLAUDE.md.proposto|.harness/.claude-md.tmp|.harness/.ship-md.tmp|\

@@ -54,18 +54,18 @@ measure=0; defaults=0; opt_root=""; opt_targets=""; opt_ext=""; opt_excl=""
 gerados=0
 while [[ $# -gt 0 ]]; do
   case "$1" in
-    --scope) scope="${2:-}"; shift 2 ;;
+    --scope) scope="${2:-}"; shift 2 || { echo "uso: $1 exige $((2 - 1)) valor(es)" >&2; exit 64; } ;;
     --json) as_json=1; shift ;;
     --tighten) tighten=1; shift ;;
     --init) init=1; shift ;;
     --force) force=1; shift ;;
-    --rename) ren_de="${2:-}"; ren_para="${3:-}"; shift 3 ;;
+    --rename) ren_de="${2:-}"; ren_para="${3:-}"; shift 3 || { echo "uso: $1 exige $((3 - 1)) valor(es)" >&2; exit 64; } ;;
     --measure) measure=1; shift ;;
     --defaults) defaults=1; shift ;;
-    --root) opt_root="${2:-}"; shift 2 ;;
-    --targets) opt_targets="${2:-}"; shift 2 ;;
-    --ext) opt_ext="${2:-}"; shift 2 ;;
-    --exclude) opt_excl="${2:-}"; shift 2 ;;
+    --root) opt_root="${2:-}"; shift 2 || { echo "uso: $1 exige $((2 - 1)) valor(es)" >&2; exit 64; } ;;
+    --targets) opt_targets="${2:-}"; shift 2 || { echo "uso: $1 exige $((2 - 1)) valor(es)" >&2; exit 64; } ;;
+    --ext) opt_ext="${2:-}"; shift 2 || { echo "uso: $1 exige $((2 - 1)) valor(es)" >&2; exit 64; } ;;
+    --exclude) opt_excl="${2:-}"; shift 2 || { echo "uso: $1 exige $((2 - 1)) valor(es)" >&2; exit 64; } ;;
     --generated) gerados=1; shift ;;
     *) echo "argumento desconhecido: $1" >&2; exit 64 ;;
   esac

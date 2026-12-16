@@ -75,7 +75,7 @@ flowchart TD
     E -- sim --> L{"Anti-loop<br/>tentativa > N?"}
     L -- sim --> R["Libera com aviso<br/>released · revise à mão"]
     R -.-> F
-    L -- não --> G["Roda os gates<br/>fronteira → tamanho → lint → tipo"]
+    L -- não --> G["Roda os gates<br/>fronteira → tamanho → testes → lint → tipo"]
     G --> N{"Algo novo?<br/>fora do baseline"}
     N -- "não · zera a conta" --> F
     N -- sim --> X["Devolve o erro<br/>exit 2"]
@@ -84,10 +84,11 @@ flowchart TD
     class X focal
 ```
 
-- **Ordem dos gates:** fronteira, tamanho, lint, typecheck. Lint e typecheck só
+- **Ordem dos gates:** fronteira, tamanho, casos de teste (T4), lint, typecheck.
+  Lint e typecheck só
   entram se estavam verdes no dia da instalação — ligar gate que reprova
   trabalho legítimo é o modo de fracasso nº 1 (`INTENT.md` §11).
-- **"Algo novo"** é literal: fronteira e tamanho comparam contra o baseline, e
+- **"Algo novo"** é literal: fronteira, tamanho e casos de teste comparam contra o baseline, e
   só o que não estava lá reprova. O baseline só encolhe (V7, V10 → R7).
 - **Escopo estreito:** o projeto roda inteiro, mas só erro em arquivo da sessão
   volta ao agente (V4 → R2, R9).

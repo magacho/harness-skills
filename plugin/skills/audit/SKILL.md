@@ -28,6 +28,7 @@ com leitura manual: menos confiável e não reproduzível entre execuções.
 ./scripts/boundary-status.sh <repo>    # grafo e dimensão do baseline
 ./scripts/module-targets.sh <repo>     # módulos e alvos: TODOS os pais que casam (monorepo)
 ./scripts/size-status.sh <repo>        # god files: mediana, p95, quantos acima do teto
+./scripts/test-status.sh <repo>        # testes: runner, casos, skips, cobertura, CI — sem rodar a suíte
 ./scripts/telemetry-status.sh <repo>   # a trilha: existe? liga? o que registrou? (V12)
 ```
 
@@ -42,6 +43,17 @@ saudável com dez pontos quentes; mediana 600 é outra conversa, e nesse caso o
 teto precisa ser discutido antes de instalar, não depois. Ele também sai com
 **código 3** quando não achou código-fonte: isso é dimensão desconhecida, nunca
 "nenhum god file".
+
+`test-status.sh` não roda teste nenhum: conta arquivos e casos pela mesma regra
+da catraca de testes (T4), então o número é o que a instalação vai congelar.
+Relate `pulados` e `focados` com os arquivos de `com_pulado_ou_focado` — skip
+esquecido é teste que ninguém percebeu que saiu, e vai para *Corrigir*.
+`condicionais` (`skipif`, `xfail` em Python) é só informação: a catraca não os
+conta, porque dependem de condição ou ainda rodam.
+`razao_teste_codigo` baixo, sem runner ou sem `ci_roda_teste` vai para
+*Adicionar*, como dimensão, nunca como meta de cobertura. `ci_roda_teste: null`
+quer dizer que não há CI, não que o CI não roda teste. Código 3 é dimensão
+desconhecida, nunca "nenhum teste".
 
 `boundary-status.sh` sai com **código 3** quando não conseguiu medir o grafo —
 sem diretório de código reconhecido, ou adaptador que cruzou zero módulo. Isso

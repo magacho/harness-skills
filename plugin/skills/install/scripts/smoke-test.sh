@@ -5,9 +5,10 @@
 # arquivos são criados e apagados dentro desta execução, nunca commitados — é
 # a única forma de provar um gate sem confiar em inspeção.
 #
-# São dois gates e duas provas. A de tamanho não depende de adaptador: numa
-# stack sem gate de fronteira, o teste de fumaça continua provando algo, e o
-# exit 3 passa a significar "nenhum dos dois pôde ser provado".
+# São três gates e três provas: tamanho, casos de teste (T9) e fronteira. Os
+# dois primeiros não dependem de adaptador: numa stack sem gate de fronteira, o
+# teste de fumaça continua provando algo, e o exit 3 passa a significar
+# "nenhum pôde ser provado".
 #
 #   smoke-test.sh <repo>
 #
@@ -52,6 +53,38 @@ if [[ -x "$gate_size" && -n "$teto" ]]; then
   fi
 else
   echo "sem prova de tamanho: gate-size.sh ou .size.ceiling ausente." >&2
+  pulados=$((pulados + 1))
+fi
+
+# ---------------------------------------------------------------------------
+# 1b. Catraca de casos de teste (T4 → T9) — um `.skip` novo
+# ---------------------------------------------------------------------------
+# Planta um arquivo de teste NOVO com um caso pulado. Não toca o baseline nem
+# nenhum teste do projeto: prova a regra sem precisar desfazer nada.
+gate_tc="$root/.harness/gate-tests-count.sh"
+if [[ -x "$gate_tc" ]] && jq -e '.tests' "$cfg" >/dev/null 2>&1; then
+  alvo=$(jq -r '.tests.targets[0] // "."' "$cfg")
+  dir="$root/$alvo/__harness_smoke_tests__"
+  if [[ -e "$dir" ]]; then
+    echo "smoke: $dir já existe. Remova antes de rodar." >&2; exit 1
+  fi
+  limpar_tc() { rm -rf "$dir"; }
+  trap limpar_tc EXIT INT TERM
+  mkdir -p "$dir"
+  printf '// caso pulado plantado por harness:install — removido ao fim\nit.skip("plantado", () => {});\n' \
+    > "$dir/plantado.test.js"
+  "$gate_tc" >/dev/null 2>&1; rc_com=$?
+  limpar_tc; trap - EXIT INT TERM
+  "$gate_tc" >/dev/null 2>&1; rc_sem=$?
+  if [[ $rc_com -eq 1 && $rc_sem -eq 0 ]]; then
+    echo "T9 OK (testes) — reprovou o .skip plantado, e voltou a passar."
+    provados=$((provados + 1))
+  else
+    echo "T9 FALHOU (testes) — com violação: $rc_com (esperado 1); sem: $rc_sem (esperado 0)." >&2
+    falhou=$((falhou + 1))
+  fi
+else
+  echo "sem prova de testes: gate-tests-count.sh ou .tests ausente." >&2
   pulados=$((pulados + 1))
 fi
 
