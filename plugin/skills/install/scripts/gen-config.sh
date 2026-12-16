@@ -281,7 +281,15 @@ if [[ "$fase" == 1 ]]; then
       cp -p "$set_json" "$root/.harness/settings.antes.json"
     fi
   fi
-  printf '%s\n' "$novo_settings" > "$root/.harness/settings.harness.json"
+  # Acumula: o teto pode mudar entre instalações, e a negação de um teto antigo
+  # continua sendo nossa.
+  har="$root/.harness/settings.harness.json"; har_o=/dev/null
+  [[ -f "$har" ]] && har_o="$har"
+  if jq -n --slurpfile o "$har_o" --argjson n "$novo_settings" '$n
+       | .permissions.allow = ((($o[0].permissions.allow // []) + .permissions.allow) | unique)
+       | .permissions.deny  = ((($o[0].permissions.deny  // []) + .permissions.deny)  | unique)' \
+       > "$har.tmp" 2>/dev/null; then mv "$har.tmp" "$har"
+  else rm -f "$har.tmp"; printf '%s\n' "$novo_settings" > "$har"; fi
   guardar_proposta() { printf '%s\n' "$novo_settings" > "$root/.harness/settings.proposto.json"; }
 
   if [[ -f "$set_json" ]]; then
