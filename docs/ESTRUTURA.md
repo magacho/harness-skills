@@ -36,15 +36,16 @@ O repositório tem **dois planos**, e quase toda confusão vem de misturá-los:
         scripts/                     detect-stack · check-claims · boundary-status · size-status · telemetry-status
         reference/                   checklist de conformidade · modelo de relatório
       skills/install/                instala, dois modos
-        scripts/                     plan-install · gen-config · gen-baseline · scaffold · smoke-test · instrument-hook · merge-settings.jq
+        scripts/                     plan-install · gen-config · gen-commands · gen-baseline · scaffold · smoke-test · instrument-hook · merge-settings.jq
         scripts/adapters/node.sh     o único adaptador de fronteira implementado
-        assets/retrofit/             hooks e comandos do modo A
+        assets/retrofit/hooks/       os quatro hooks, uma cópia para os dois modos
+        assets/commands/             /plan, /review, /stats — fonte única dos comandos
         assets/gate/                 os dois gates com catraca (fronteira, tamanho)
         assets/telemetry/            emissor e leitor da trilha
         assets/template/             o scaffold do modo B, um projeto TS de quatro módulos
         reference/checkpoints.md     o que exibir e o que perguntar entre as fases
     docs/                            INTENT · HARNESS · PLAN · USAGE · CONFORMIDADE · adapters/ · adr/
-    evals/                           run.sh · cases/ (14 famílias) · fixtures/ (8 repositórios + 1 saída gravada)
+    evals/                           run.sh · cases/ (15 famílias) · fixtures/ (8 repositórios + 1 saída gravada)
     scripts/                         validate.sh · capture-usage.sh
     .github/workflows/validate.yml   CI do próprio produto
 
@@ -88,7 +89,8 @@ mecanismo (`PLAN.md` §1, emenda).
 | script | papel |
 |---|---|
 | `plan-install.sh` | read-only: modo, módulos, manifesto, gates que passam hoje, veredito `merece_harness` |
-| `gen-config.sh` | fases 1 e 3: hooks, permissões, comandos, `harness.json`, `CLAUDE.md` por módulo. Exige `--owner` (D6) |
+| `gen-config.sh` | fases 1 e 3: hooks, permissões, `harness.json`, `CLAUDE.md` por módulo. Exige `--owner` (D6) |
+| `gen-commands.sh` | instala `/plan`, `/review`, `/stats` e gera o `/ship`, nos dois modos; a diferença entre modos é derivada do estado do repositório, nunca de segunda cópia |
 | `gen-baseline.sh` | fase 2: congela os dois baselines; recusa se regerar afrouxaria |
 | `scaffold.sh` | modo B: copia o template com os nomes do domínio |
 | `smoke-test.sh` | V9: planta violação nos dois gates, exige reprovação, remove |
@@ -147,11 +149,13 @@ plataforma trata como bloqueio.
 
 ### Comandos instalados
 
+Uma fonte só, `assets/commands/` + `gen-commands.sh`, para os dois modos.
+
 | comando | modo | o que faz |
 |---|---|---|
 | `/plan` | A e B | explora e planeja sem escrever código; pergunta em lote, com default |
-| `/review` | A e B | revisa o diff; declara o que não revisa por já estar no gate (G3) |
-| `/ship` | A e B | roda os gates verificados, confere escopo do diff, escreve a descrição do PR |
+| `/review` | A e B | revisa o diff; declara o que não revisa por já estar no gate (G3); delega ao `architect` só se ele estiver instalado |
+| `/ship` | A e B | gerado, não copiado: cita só os comandos que passaram na instalação; confere escopo do diff, escreve a descrição do PR |
 | `/stats` | A e B | lê a trilha e interpreta: gate que nunca disparou, catraca parada, lacuna |
 | `/investigate` | só B | diagnóstico read-only em stg/prd via `ops/investigate.sh` (A3) |
 
@@ -215,13 +219,13 @@ sai com o tamanho da trilha que o produziu, e o que vem de transcript é rotulad
 | `evals/run.sh` | antes de PR (CONTRIBUTING) | as duas skills sobre fixtures reais, sempre em cópia temporária |
 | `scripts/capture-usage.sh` | ao mudar saída publicada | recaptura as saídas reais que o `USAGE.md` mostra |
 
-### As 14 famílias de eval
+### As 15 famílias de eval
 
 | faixa | casos |
 |---|---|
 | segurança | `05-guard-prod` |
 | audit | `10-audit-contexto`, `15-audit-dimensao` |
-| comandos e contrato | `20-version`, `30-adapter` |
+| comandos e contrato | `20-version`, `30-adapter`, `92-comandos` |
 | instalação | `40-plan`, `50-retrofit`, `55-merge-settings` |
 | catracas | `60-catraca-fronteira`, `70-catraca-tamanho` |
 | trilha | `75-telemetria` |
@@ -242,7 +246,7 @@ justificativa em `PLAN.md` §9 e `CONFORMIDADE.md` §6.
 | | estado |
 |---|---|
 | adaptador de fronteira para Python, JVM, Go | não; o contrato de quatro verbos está escrito em `docs/adapters/` |
-| **gate de teste** | **não.** Nenhum hook roda a suíte. Teste aparece só como pergunta no `/plan` ("qual teste"), como item de leitura no `/review` ("testes ausentes") e como `pnpm test` no `/ship` do template do modo B. O modo A não roda teste em nenhum momento |
+| **gate de teste** | **não.** Nenhum hook roda a suíte. Teste aparece só como pergunta no `/plan` ("qual teste"), como item de leitura no `/review` ("testes ausentes") e como `pnpm test` no `/ship` gerado para o modo B. O modo A não roda teste em nenhum momento |
 | **gate de cobertura** | **não.** Nenhum script mede, compara ou congela cobertura. `coverage/` aparece só na lista de poda da varredura |
 | roster completo | só o `architect`, e só no modo B |
 | varredura de segredo no repositório alvo | não; as permissões impedem ler `.env`, não detectam credencial commitada |
