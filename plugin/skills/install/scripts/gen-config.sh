@@ -47,7 +47,9 @@ write_marked() {  # write_marked <caminho-relativo> <abre-comentario> [fecha]
   local rel="$1" ab="$2" fe="${3:-}" dest="$root/$1" body sha marca first rest
   body="$(cat)"
   if [[ -e "$dest" ]]; then
-    if ! grep -q 'harness-generated:' "$dest"; then
+    # A marca inteira (versão + sha), não a palavra solta: arquivo do projeto que
+    # só CITE "harness-generated:" não tem sha para comparar e seria reescrito.
+    if ! grep -qE 'harness-generated: [^ ]+ sha=[0-9a-f]+' "$dest"; then
       pulados+=("$rel — existe e não é nosso; nunca sobrescrevemos edição manual")
       return 0
     fi

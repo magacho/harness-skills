@@ -96,6 +96,15 @@ printf '// nota: arquivos com harness-generated: são do plugin\nmodule.exports 
 cp "$CC/.dependency-cruiser.cjs" "$W/migra-cita.cfg"
 "$I/gen-config.sh" "$CC" --plan "$MP" --owner x --fase 1 > "$W/migra-cita.f1.json" 2>/dev/null
 t "config que só cita a marca não é tratada como nossa" "cmp -s $CC/.dependency-cruiser.cjs $W/migra-cita.cfg"
+t "e o pulo é relatado" \
+  "jq -e '[.pulados[] | select(startswith(\".dependency-cruiser.cjs \"))] | length==1' $W/migra-cita.f1.json"
+# O mesmo vale para qualquer arquivo que write_marked escreve, não só a config.
+printf '#!/bin/sh\n# copiado de um exemplo com harness-generated: no topo\nexit 0\n' > "$CC/.claude/hooks/verify.sh"
+cp "$CC/.claude/hooks/verify.sh" "$W/migra-cita.verify"
+"$I/gen-config.sh" "$CC" --plan "$MP" --owner x --fase 1 > "$W/migra-cita.f1b.json" 2>/dev/null
+t "hook do projeto que só cita a marca não é reescrito" "cmp -s $CC/.claude/hooks/verify.sh $W/migra-cita.verify"
+t "e o pulo é relatado como 'não é nosso'" \
+  "jq -e '[.pulados[] | select(startswith(\".claude/hooks/verify.sh \") and test(\"não é nosso\"))] | length==1' $W/migra-cita.f1b.json"
 
 echo "→ migração / catraca preexistente não afrouxa (V7 → R7)"
 bf=$(sha256sum < "$M/.harness/baseline.json"); bs=$(sha256sum < "$M/.harness/baseline-size.json")
