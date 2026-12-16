@@ -9,7 +9,7 @@
 # próprio conteúdo. Arquivo editado à mão é PULADO, nunca sobrescrito.
 set -uo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-VERSION="0.3.0"
+VERSION="0.4.0"
 
 repo=""; plan=""; owner=""; ceiling="supervisionado"; fase=""
 while [[ $# -gt 0 ]]; do
@@ -384,8 +384,22 @@ if [[ "$fase" == 3 ]]; then
 fi
 
 # --- relatório -------------------------------------------------------------
+# Escrito e ignorado pelo git é escrito para ninguém: quem clona não recebe
+# (D1 → R8). Dizer "escritos" sem esta lista era sucesso relatado sem ter
+# acontecido para mais ninguém — achado em repositório de terceiro (#12).
+ignorados=()
+if git -C "$root" -c safe.directory='*' rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+  for e in ${escritos[@]+"${escritos[@]}"}; do
+    p="${e%% *}"   # "x (merge)", "x — motivo": o caminho é o primeiro token
+    git -C "$root" -c safe.directory='*' check-ignore -q -- "$p" 2>/dev/null && ignorados+=("$p")
+  done
+fi
 jq -n --argjson e "$(printf '%s\n' "${escritos[@]+"${escritos[@]}"}" | jq -R . | jq -s 'map(select(length>0))')" \
       --argjson p "$(printf '%s\n' "${pulados[@]+"${pulados[@]}"}" | jq -R . | jq -s 'map(select(length>0))')" \
       --argjson t "$(printf '%s\n' "${telemetria[@]+"${telemetria[@]}"}" | jq -s 'map(select(. != null))' 2>/dev/null || echo '[]')" \
+      --argjson ig "$(printf '%s\n' "${ignorados[@]+"${ignorados[@]}"}" | jq -R . | jq -s 'map(select(length>0))')" \
       --arg f "$fase" --arg v "$VERSION" \
-  '{fase: $f, versao: $v, escritos: $e, pulados: $p, telemetria: $t}'
+  '{fase: $f, versao: $v, escritos: $e, pulados: $p, telemetria: $t}
+   + (if ($ig | length) > 0 then {ignorados_pelo_git: $ig,
+        aviso: "D1 → R8: estes arquivos foram escritos mas o .gitignore os ignora — não chegam a quem clona. Libere-os no .gitignore."}
+      else {} end)'

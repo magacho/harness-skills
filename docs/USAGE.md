@@ -118,12 +118,16 @@ FALSA pnpm lint  (script ausente no package.json)
 OK    pnpm test
 FALSA pnpm typecheck  (script ausente no package.json)
 ---
-verificadas=3 ok=1 falsas=2
+verificadas=3 ok=1 falsas=2 nao_verificadas=0
 ```
 
-Verifica dois tipos de afirmação: script de pacote (`npm run x`, `make y`) e
-caminho executável citado em crase (`./ops/deploy.sh`). Caminho que não existe,
-ou que existe sem bit de execução, conta como falso.
+Lê o `CLAUDE.md` e o `AGENTS.md` da raiz (um só, quando um é link para o
+outro). Verifica script de pacote (`pnpm x`, `npm run x`, `make y`) em crase ou
+em bloco cercado, caminho executável (`./ops/deploy.sh`) — que não existe, ou
+existe sem bit de execução, conta como falso — e caminho do repositório citado
+em crase (`packages/core/`), quando o primeiro segmento existe na raiz. Comando
+que ele não sabe conferir (`npx x`, `go test`, `pnpm --filter`) sai como
+`NAO_VERIFICADA`: lacuna declarada, não "ok".
 
 Sai com código **3** quando há afirmação falsa. O `CLAUDE.md` desta fixture
 prometia `pnpm lint` e `pnpm typecheck`; o `package.json` só tem `test`. O agente
@@ -138,6 +142,8 @@ confia na promessa e erra com confiança — por isso instrução falsa é o
 SEM_CONFIG: regra mínima (ciclo e órfão) só para dimensionar o baseline
 {
   "alvos": ["src"],
+  "fora_do_grafo": {},
+  "imports_internos_nao_resolvidos": 0,
   "violacoes": 2,
   "por_regra": { "sem-ciclos": 1, "sem-orfaos": 1 },
   "catraca_obrigatoria": true
@@ -153,6 +159,17 @@ os alvos reais do repositório — `modules`, `packages`, `apps`, `libs`,
 `services` e `src`, **todos** os que têm código, não só o primeiro: num monorepo
 `packages/` e `apps/` entram juntos — e usa o adaptador pelos quatro verbos, o mesmo mecanismo
 da instalação. Sonda o grafo **sem escrever nada** no repositório auditado.
+
+Dois campos dizem o **alcance** da medição. `fora_do_grafo` conta, por
+diretório de topo, o código que não está em nenhum alvo — sem gate de fronteira
+nem catraca de tamanho. `imports_internos_nao_resolvidos` conta os imports de
+pacote do próprio workspace que ficaram fora do grafo: acima de zero, `violacoes`
+é piso. Sem os links do workspace o aviso é `WORKSPACES_SEM_LINKS`; com os links
+e ainda acima de zero, `GRAFO_PARCIAL` (condição de export própria).
+
+`size-status.sh` mede a raiz inteira (`acima_do_teto`), e também
+`acima_do_teto_nos_alvos` — o número que o plano mostra e a catraca congela — e
+`acima_do_teto_em_teste`, porque arquivo de teste grande é outra conversa.
 
 Quando não consegue medir, sai com código **3** e diz por quê, em vez de
 reportar verde sem ter cruzado o grafo:
@@ -273,7 +290,7 @@ A skill mostra o manifesto e **espera o ok**. Pergunta duas coisas:
 ```json
 {
   "fase": "1",
-  "versao": "0.3.0",
+  "versao": "0.4.0",
   "escritos": [
     ".harness/log.sh", ".harness/stats.sh",
     ".claude/hooks/on-edit.sh", ".claude/hooks/verify.sh",
@@ -404,7 +421,7 @@ violação é nova.
 ```json
 {
   "fase": "3",
-  "versao": "0.3.0",
+  "versao": "0.4.0",
   "escritos": [
     ".harness/CLAUDE.md.proposto — o CLAUDE.md atual não é nosso; compare e faça o merge à mão",
     "src/cobranca/CLAUDE.md", "src/comum/CLAUDE.md", "src/faturamento/CLAUDE.md"
@@ -418,7 +435,7 @@ violação é nova.
 Um `CLAUDE.md` por módulo **existente**, com os nomes que os módulos já têm:
 
 ```markdown
-<!-- harness-generated: 0.3.0 sha=1382e8bbf6cead4f -->
+<!-- harness-generated: 0.4.0 sha=1382e8bbf6cead4f -->
 # src/cobranca
 
 <!-- uma linha: o que este módulo faz. Preencha — o gerador não sabe. -->
@@ -479,7 +496,7 @@ válida.
 ```json
 {
   "modo": "scaffold",
-  "versao": "0.3.0",
+  "versao": "0.4.0",
   "copiados": 35,
   "pulados": [],
   "renomeados": [
@@ -558,7 +575,7 @@ desaparecia justamente para quem mais precisa dele.
 
 ```json
 {
-  "harness_version": "0.3.0",
+  "harness_version": "0.4.0",
   "owner": "Flavio Magacho",
   "autonomy_ceiling": "supervisionado",
   "anti_loop_tries": 3,
@@ -797,7 +814,7 @@ já foi customizado à mão:
 ```json
 {
   "fase": "1",
-  "versao": "0.3.0",
+  "versao": "0.4.0",
   "escritos": [
     ".harness/log.sh", ".harness/stats.sh",
     ".claude/hooks/on-edit.sh", ".claude/hooks/verify.sh",
@@ -826,7 +843,7 @@ silenciado (D3 → R10). O dono já registrado também não é trocado por argum
 de linha de comando: passar `--owner "Outra Pessoa"` na segunda rodada não muda
 `harness.json`.
 
-Arquivos gerados carregam marca de versão e hash (`harness-generated: 0.3.0
+Arquivos gerados carregam marca de versão e hash (`harness-generated: 0.4.0
 sha=…`). É assim que a próxima versão sabe o que é dela e o que é seu.
 
 ### O hook que você editou, e a telemetria

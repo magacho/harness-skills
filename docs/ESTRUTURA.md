@@ -11,9 +11,10 @@ decide e de qual regra ela vem. Não cria regra e não ensina a usar.
 | como usar, com saída real | `USAGE.md` |
 | quem prova cada critério, e com que confiança | `CONFORMIDADE.md` |
 | **que peças existem e como se encaixam** | este documento |
+| por onde uma mudança passa, em diagramas | `SDLC.md` |
 
 Se divergir do código, o código manda e esta página está velha. Alinhado a
-`HARNESS.md` v2.3 · produto v0.3.0 · esta página v1.1
+`HARNESS.md` v2.3 · produto v0.4.0 · esta página v1.1
 
 ---
 
@@ -253,6 +254,7 @@ sai com o tamanho da trilha que o produziu, e o que vem de transcript é rotulad
 | degradação e greenfield | `80-sem-adaptador`, `90-scaffold` |
 | ponta a ponta | `95-fumaca` |
 | remoção | `97-remocao` |
+| repositório de terceiro | `88-terceiros` |
 
 O que cada um prova está em `evals/README.md`. Duas notas de ambiente: os casos
 de `dependency-cruiser` são **pulados com motivo** sem rede, e os de permissão

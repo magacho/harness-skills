@@ -36,6 +36,7 @@ os mesmos).
 | `75-telemetria` | a trilha: registra sem falhar, sem vazar e sem falar; e o leitor não confunde zero com ausência de dado |
 | `87-outras-ferramentas` | `AGENTS.md`/`.cursorrules`: o audit nomeia, aplica C4 aos dois e acusa a contradição; a instalação avisa e não toca (ADR 0003) |
 | `80-sem-adaptador` | D4: a lacuna é dita, e a catraca de tamanho continua valendo |
+| `88-terceiros` | achados de repositório de terceiro (#12): `AGENTS.md` e bloco cercado lidos, alcance dos gates dito, `.claude/` ignorado avisado, import de workspace pelo nome no grafo |
 | `90-scaffold` | modo B: nomes do domínio real, baselines vazios, teto absoluto |
 | `92-comandos` | os dois modos instalam os comandos da mesma fonte; a diferença é só a derivada do estado |
 | `93-agentes` | o `architect` vai para os dois modos, de uma fonte só, com a fronteira do repositório real; citar subagente inexistente é instrução falsa |
@@ -65,6 +66,8 @@ defeito que a divisão produziu na primeira tentativa.
 | `ts-com-ciclo/` | **grafo TypeScript** com ciclo, órfão e imports sem extensão |
 | `legado-customizado/` | `.claude/settings.json` escrito à mão: cinco negações, um allow, um hook próprio e uma chave que o harness não conhece. Cada um é um caminho de perda do merge |
 | `harness-0.2.9-instalado/` | harness **completo** instalado pela 0.2.9 (gerado por ela, não escrito à mão): quatro hooks, dois gates, dois baselines com conteúdo, `CLAUDE.md` hierárquico, todos com marca `0.2.9` — e dois arquivos gerados editados depois (`guard-prod.sh` com regra local, `src/comum/CLAUDE.md` com a descrição preenchida). Base da migração entre versões e da lista de remoção (#3) |
+| `terceiro-agents-md/` | `CLAUDE.md` como link para `AGENTS.md`, comandos em bloco cercado, `pnpm install`, binário de dependência, `--filter`, caminho citado sem `./` — duas falsas, três não verificáveis |
+| `monorepo-workspace/` | pacote importado pelo **nome** (`@acme/b`) sem `node_modules`, código fora dos alvos (`app/`) e `.claude` no `.gitignore` |
 | `depcruise-bruto.json` | saída gravada da ferramenta: `normalize` e catraca rodam offline |
 
 ## O que cada eval de instalação prova
@@ -199,5 +202,6 @@ vira pendência `D4 → R10` no plano e aviso `WORKSPACES_SEM_LINKS` no audit.
 
 Antes do primeiro release público (ver `docs/PLAN.md` §7):
 
-- Repositório de terceiro. Harness testado só na casa do autor sempre parece
-  funcionar.
+- ~~Repositório de terceiro~~ — feito em dezembro de 2026, seis repositórios,
+  relatório em `docs/validacao/terceiros-2026-12.md`. Repita a cada release:
+  o que ele acha é exatamente o que nenhum fixture previu

@@ -198,6 +198,24 @@ while IFS=$'\t' read -r of_arq of_ferr of_rel; do
   esac
 done < <(jq -r '.instrucoes_de_outras_ferramentas[]? | [.arquivo, .ferramenta, .relacao] | @tsv' <<<"$stackjson")
 
+# D1 → R8: o harness vive no repositório para que quem clona receba o mesmo
+# comportamento. Com .claude/ no .gitignore, hooks e permissões ficam só na
+# máquina de quem instalou — e a instalação diria "escrito" do mesmo jeito.
+# Visto em 2 de 6 repositórios de terceiro (#12).
+if jq -e '.harness.claude_dir_ignorado_pelo_git == true' <<<"$stackjson" >/dev/null 2>&1; then
+  pend+=("D1 → R8: o .gitignore deste repositório ignora .claude/. Hooks, permissões e comandos serão escritos mas NÃO versionados: a dupla trava de produção existirá só nesta máquina. Libere ao menos .claude/settings.json, .claude/hooks/ e .claude/commands/ no .gitignore (ex.: '!.claude/settings.json') antes de considerar a instalação entregue.")
+fi
+
+# D4 → R10: os gates vigiam os alvos, não a raiz. Código fora deles — o app ao
+# lado de packages/, os adapters ao lado de src/ — fica sem catraca nenhuma, e
+# isso tem de ser dito antes de instalar, não descoberto depois (#12).
+if [[ ${#alvos[@]} -gt 0 && "${alvos[0]}" != "." ]]; then
+  fora=$("$GATE_SIZE" --measure --root "$root" | cut -f2- | awk -F/ 'NF>1{print $1}' \
+         | grep -vxF -f <(printf '%s\n' "${alvos[@]}") | sort | uniq -c | sort -rn \
+         | awk '{printf "%s%s (%s)", (NR>1?", ":""), $2, $1}')
+  [[ -n "$fora" ]] && pend+=("D4 → R10: os gates de fronteira e de tamanho vigiam só ${alvos[*]}. Fica de fora, com código: $fora. Se algum desses é código de produto, acrescente-o a boundary.targets e size.targets em .harness/harness.json e regere o baseline.")
+fi
+
 jq -n \
   --argjson stack "$stackjson" \
   --arg modo "$modo" \

@@ -24,12 +24,24 @@ gerar_contexto() {
   # Grafo real, para descrever o que cada módulo HOJE importa. Descritivo,
   # nunca prescritivo (P7/C6 → R7): não comparamos com template nenhum.
   graph="{}"; graph_ok=0
+  # Pacote de workspace importado pelo NOME (`@acme/core`) só resolve para o
+  # diretório com os links instalados, e às vezes nem assim (condição de export
+  # própria). Sem resolver, a ferramenta registra o especificador cru e o módulo
+  # saía descrito como "não importa nenhum outro módulo" — afirmação falsa
+  # escrita pelo próprio instalador, vista num monorepo pnpm real (#12). O nome
+  # de cada módulo vem do package.json dele; casa por nome ou nome/subcaminho.
+  ws="{}"
+  for m in ${modulos[@]+"${modulos[@]}"}; do
+    n=$(jq -r '.name // empty' "$root/$m/package.json" 2>/dev/null) || n=""
+    [[ -n "$n" ]] && ws=$(jq --arg n "$n" --arg m "$m" '. + {($n): $m}' <<<"$ws")
+  done
   if [[ -n "$adapter" && -f "$root/$bcfg" && ${#targets[@]} -gt 0 ]]; then
     raw=$("$root/.harness/adapters/$adapter.sh" run "$root" "$bcfg" "${targets[@]}" 2>/dev/null) \
-      && graph=$(jq --argjson mods "$(printf '%s\n' "${modulos[@]+"${modulos[@]}"}" | jq -R . | jq -s 'map(select(length>0))')" '
+      && graph=$(jq --argjson ws "$ws" --argjson mods "$(printf '%s\n' "${modulos[@]+"${modulos[@]}"}" | jq -R . | jq -s 'map(select(length>0))')" '
         def owner($p): ($mods | map(select(. as $mod | $p | startswith($mod + "/"))) | first // null);
+        def wsowner($s): ($ws | to_entries | map(select(. as $e | $s == $e.key or ($s | startswith($e.key + "/")))) | first | .value // null);
         [ .modules[]? | . as $m | ($m.dependencies // [])[]
-          | { de: owner($m.source), para: owner(.resolved) } ]
+          | { de: owner($m.source), para: (owner(.resolved) // wsowner(.module)) } ]
         | map(select(.de != null and .para != null and .de != .para))
         | group_by(.de) | map({key: .[0].de, value: (map(.para) | unique)}) | from_entries' <<<"$raw" 2>/dev/null) \
       && graph_ok=1 || graph="{}"

@@ -30,6 +30,19 @@ confiança.
   o fracasso nº 10, `PLAN.md` o passo 9. T1–T3 e T5–T8 são norma sem mecanismo
   ainda, declarados em `CONFORMIDADE.md` §6.
 
+## [0.4.0] — 2026-12-16
+
+A 0.3.0 registrava o que o harness fazia, mas ele só tinha ida: instalava e não
+sabia sair. E a mesma política ainda morava em mais de uma cópia — os comandos de
+cada modo, o laço que acha os módulos — divergindo em silêncio. Esta versão
+fecha os dois lados. `harness:remove` desinstala pela marca de versão e devolve o
+`settings.json` do projeto byte a byte; comando, agente e detecção de alvo passam
+a ter uma fonte só, e o `validate.sh` reprova a segunda cópia.
+
+Também é a primeira versão testada fora de casa: seis repositórios de terceiros
+viraram eval, o monorepo passa a ter todos os pacotes no gate, e instrução de
+outra ferramenta (`AGENTS.md`, `.cursorrules`) vira achado com C4.
+
 ### Documentação — mapa da estrutura e proposta de gates de teste
 - `docs/ESTRUTURA.md`: mapa das peças existentes (skills, scripts, hooks, gates,
   catracas, regras por família, trilha, evals) e do que não existe. `validate.sh`
@@ -38,6 +51,9 @@ confiança.
   aprovada com os defaults e ainda não incorporada ao `HARNESS.md`.
 - `ops/CLAUDE.md` do template cai de 19 para 15 linhas, dentro do alvo de módulo
   de C5. Mesmo conteúdo, sem a frase introdutória que a tabela já dizia.
+- `docs/SDLC.md`: o ciclo de desenvolvimento em quatro diagramas — ciclo de uma
+  mudança, gate de fim de turno, camadas de verificação, adoção à remoção — em
+  Mermaid, que o GitHub renderiza e se edita como texto.
 
 ### Adicionado — instrução de outra ferramenta vira achado (#11, ADR 0003)
 - `detect-stack.sh` ganha `instrucoes_de_outras_ferramentas`: `AGENTS.md`,
@@ -222,6 +238,31 @@ adoção: quem hesita em instalar hesita porque não sabe como sair.
   nome de pacote fora do grafo. O plano diz isso; o audit avisa
   `WORKSPACES_SEM_LINKS` e trata a contagem como piso.
 - **`42-monorepo`** e o fixture `monorepo-ts/` — formato 2 do `PLAN.md` §7.
+
+### Corrigido — contato com repositório de terceiro (#12)
+Seis repositórios open-source (excalidraw, hono, trpc, zod, flask, cobra);
+relatório em `docs/validacao/terceiros-2026-12.md`, evals em `88-terceiros`.
+- **`gen-config.sh` fase 3 escrevia afirmação falsa** no `CLAUDE.md` de módulo
+  de monorepo: pacote do workspace importado pelo nome não resolve sem
+  `node_modules`, e o módulo saía como "não importa nenhum outro módulo". O
+  import cru agora casa com o `name` do `package.json` de cada módulo.
+- **`check-claims.sh`** lê `AGENTS.md` (e `CLAUDE.md` que é link para ele),
+  comando em bloco cercado e caminho do repositório citado sem `./`; para de
+  acusar `pnpm install`, binário de dependência e `--filter`; e conta à parte,
+  como `NAO_VERIFICADA`, o que não sabe conferir — antes isso era silêncio ou
+  `SEM_AFIRMACOES`.
+- **Alvos numa regra só** (`audit/scripts/module-targets.sh`, de #29, agora usado também pelo `size-status`): audit e plano davam
+  números diferentes de god file para o mesmo repositório.
+
+### Adicionado
+- Pendência D4 no plano com o código que fica fora dos alvos dos gates;
+  `fora_do_grafo` e `imports_internos_nao_resolvidos` (`GRAFO_PARCIAL`) no
+  `boundary-status`; `acima_do_teto_nos_alvos` e `acima_do_teto_em_teste` no
+  `size-status`.
+- `.claude/` ignorado pelo git: `detect-stack` (`claude_dir_ignorado_pelo_git`),
+  pendência D1 no plano e `ignorados_pelo_git` na fase 1.
+- `detect-stack`: gerenciador `uv`, `poetry`, `go`, `bun.lock`;
+  `.github/copilot-instructions.md` e `.cursor/rules`; `agents_md_module_count`.
 
 ## [0.3.0] — 2026-08-27
 

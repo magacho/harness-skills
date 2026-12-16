@@ -30,7 +30,7 @@ if [[ ! -f CLAUDE.md ]]; then
 fi
 varios=false; [[ ${#arquivos[@]} -gt 1 || ! -f CLAUDE.md ]] && varios=true
 
-ok=0; bad=0; div=0; total_afirm=0
+ok=0; bad=0; div=0; nv=0; total_afirm=0
 declare -A pms   # arquivo → gerenciadores citados, para a checagem de divergência
 declare -A agvisto  # subagente já verificado no CLAUDE.md (não repetir nos comandos)
 
@@ -50,49 +50,102 @@ verifica_agente() {
   fi
 }
 
+# Trechos que podem conter comando (#12): código em crase na mesma linha, e cada
+# linha de bloco cercado (```bash ... ```). É no bloco que CLAUDE.md de terceiro
+# costuma pôr os comandos; só a crase deixava `pnpm fix` de fora.
+trechos_de() {
+  { grep -oE '`[^`]+`' "$1" | tr -d '`'
+    awk '/^[[:space:]]*```/{dentro=!dentro; next} dentro' "$1"
+  } | sed -E 's/^[[:space:]]*\$?[[:space:]]*//; s/[[:space:]]+#.*$//; s/[[:space:]]+$//'
+}
+# Subcomando do próprio gerenciador: existe sem linha no manifesto. `test` e
+# `start` NÃO entram: `npm test` roda scripts.test e é falso se ele não existe.
+NATIVOS=" install i ci add remove rm uninstall un init create exec dlx x update up upgrade audit publish link unlink outdated why info list ls config cache login logout pack prune dedupe rebuild import fetch store patch version help env "
+# Cara de afirmação, mas este script não sabe conferir: declarado, nunca "ok" (D4).
+OUTROS='^(npx|bunx|uv|uvx|poetry|pip|python3?|pytest|tox|nox|go|cargo|rustc|mvn|gradle|\./gradlew|dotnet|bundle|rake|just|task|docker|docker-compose|deno|turbo|nx)( |$)'
+pkg_tem_script() { [[ -f package.json ]] && jq -e --arg s "$1" '.scripts[$s] // empty' package.json >/dev/null 2>&1; }
+pkg_tem_dep() { [[ -f package.json ]] && jq -e --arg s "$1" \
+  '[.dependencies, .devDependencies, .optionalDependencies] | map(select(. != null) | has($s)) | any' package.json >/dev/null 2>&1; }
+
 verifica() {
-  local arq="$1" c p script
-  # 1. Scripts de pacote citados em crase.
-  mapfile -t claims < <(grep -oE '`(pnpm|npm run|yarn|bun run|npm|make) [a-zA-Z0-9:_-]+`' "$arq" \
-    | tr -d '`' | sort -u)
-  # 2. Caminhos executáveis citados em crase — `./ops/deploy.sh`,
-  #    `./.harness/gate-boundaries.sh --tighten`. O CLAUDE.md que o próprio
-  #    harness gera cita o gate; sem esta checagem, apagar o gate não aparecia
-  #    como instrução falsa e o audit reportava "falsas=0".
-  mapfile -t paths < <(grep -oE '`\./[^`]+`' "$arq" | tr -d '`' | awk '{print $1}' | sort -u)
-  # O gerenciador entra na checagem de divergência com QUALQUER comando, inclusive
-  # os nativos: `npm install` num repositório pnpm é a contradição que importa.
-  pms[$arq]=$(printf '%s\n' "${claims[@]+"${claims[@]}"}" | awk '$1!="make" && NF{print $1}' | sort -u | tr '\n' ' ')
-  # Mas comando nativo do gerenciador não é script do package.json: `npm install`,
-  # `yarn add`, `pnpm dlx` existem sem nenhuma linha no manifesto. Sem este
-  # filtro, eram acusados de FALSA. `test` e `start` NÃO entram: `npm test` roda
-  # scripts.test e é falso se ele não existe.
-  mapfile -t claims < <(printf '%s\n' "${claims[@]+"${claims[@]}"}" | awk 'NF && !($1!="make" && NF==2 &&
-    $2 ~ /^(install|i|ci|add|remove|rm|uninstall|un|init|create|exec|dlx|x|update|up|upgrade|audit|publish|link|unlink|outdated|why|info|list|ls|config|cache|login|logout|pack|prune|dedupe|rebuild|import|fetch|store|patch|version|help)$/)')
+  local arq="$1" t cmd a1 a2 chave veredito motivo script topo gs=""
+  local -a w
+  local -A visto=()
   mapfile -t agentes < <(agentes_de "$arq")
-  total_afirm=$((total_afirm + ${#claims[@]} + ${#paths[@]} + ${#agentes[@]}))
-
-  for c in "${claims[@]+"${claims[@]}"}"; do
-    script=$(awk '{print $NF}' <<<"$c")
-    case "$c" in
-      make\ *) if [[ -f Makefile ]] && grep -qE "^${script}:" Makefile; then
-                 echo "OK    $c"; ok=$((ok+1)); else echo "FALSA $c  (alvo ausente no Makefile)"; bad=$((bad+1)); fi ;;
-      *)       if [[ -f package.json ]] && grep -qE "\"${script}\"[[:space:]]*:" package.json; then
-                 echo "OK    $c"; ok=$((ok+1)); else echo "FALSA $c  (script ausente no package.json)"; bad=$((bad+1)); fi ;;
+  while IFS= read -r t; do
+    [[ -n "$t" ]] || continue
+    read -r -a w <<<"$t"
+    cmd="${w[0]}"; a1="${w[1]:-}"; a2="${w[2]:-}"
+    chave=""; veredito=""; motivo=""
+    case "$cmd" in
+      make)
+        [[ -n "$a1" && "$a1" != -* ]] || continue
+        chave="make $a1"
+        if [[ -f Makefile ]] && grep -qE "^${a1}:" Makefile; then veredito=OK
+        else veredito=FALSA; motivo="alvo ausente no Makefile"; fi ;;
+      npm|pnpm|yarn|bun|nub)
+        [[ -n "$a1" ]] || continue
+        # O gerenciador conta para DIVERGE com qualquer comando, inclusive nativo:
+        # `npm install` num repositório pnpm é a contradição que importa.
+        [[ "$cmd" != nub && " $gs " != *" $cmd "* ]] && gs+="$cmd "
+        script=""
+        if [[ "$a1" == run || "$a1" == run-script ]]; then
+          script="$a2"; chave="$cmd run $a2"
+        elif [[ "$a1" == -* ]]; then
+          chave="$cmd $a1 $a2"; veredito=NAO_VERIFICADA; motivo="opção de workspace: script de outro pacote"
+        elif [[ "$NATIVOS" == *" $a1 "* ]]; then
+          continue
+        else
+          chave="$cmd $a1"
+          if [[ "$cmd" == npm && "$a1" != test && "$a1" != start ]]; then
+            # Fora de test/start, `npm x` é subcomando do npm (view, pkg,
+            # whoami, ...) — a lista é longa e muda. Não sabemos conferir;
+            # acusar seria o falso positivo que o `pnpm install` já foi.
+            veredito=NAO_VERIFICADA; motivo="subcomando do npm, não script"
+          else script="$a1"; fi
+        fi
+        if [[ -z "$veredito" ]]; then
+          [[ -n "$script" && "$script" != -* && "$script" != \<* ]] || continue
+          if pkg_tem_script "$script"; then veredito=OK
+          elif [[ "$cmd" != npm && "$a1" != run ]] && pkg_tem_dep "$script"; then
+            veredito=NAO_VERIFICADA; motivo="binário de dependência, não script"
+          else veredito=FALSA; motivo="script ausente no package.json"; fi
+        fi ;;
+      ./*)
+        # Caminho executável — `./.harness/gate-boundaries.sh --tighten`. O
+        # CLAUDE.md que o próprio harness gera cita o gate.
+        chave="$cmd"
+        if [[ ! -e "$cmd" ]]; then veredito=FALSA; motivo="caminho não existe"
+        elif [[ -d "$cmd" ]]; then veredito=OK
+        elif [[ ! -x "$cmd" ]]; then veredito=FALSA; motivo="existe mas não é executável"
+        else veredito=OK; fi ;;
+      *)
+        if [[ ${#w[@]} -eq 1 && "$cmd" == */* && "$cmd" != *[\<\>\*\{\}\$:@\(\)]* && "$cmd" != .* ]]; then
+          # Caminho do repositório em crase: `packages/core/`. Só conta quando o
+          # primeiro segmento existe na raiz — `zod/mini` é especificador de
+          # import, e acusá-lo seria afirmação falsa nossa.
+          topo="${cmd%%/*}"
+          [[ -e "$topo" ]] || continue
+          chave="$cmd"
+          if [[ -e "${cmd%/}" ]]; then veredito=OK; else veredito=FALSA; motivo="caminho não existe"; fi
+        elif [[ "$t" =~ $OUTROS ]]; then
+          chave="$cmd $a1"; [[ "$a1" == run || "$a1" == exec ]] && chave+=" $a2"; chave="${chave% }"
+          veredito=NAO_VERIFICADA; motivo="'$cmd' não é verificado por este script"
+        else
+          continue
+        fi ;;
     esac
-  done
-
-  for p in "${paths[@]+"${paths[@]}"}"; do
-    if [[ ! -e "$p" ]]; then
-      echo "FALSA $p  (caminho não existe)"; bad=$((bad+1))
-    elif [[ -d "$p" ]]; then
-      echo "OK    $p"; ok=$((ok+1))
-    elif [[ ! -x "$p" ]]; then
-      echo "FALSA $p  (existe mas não é executável)"; bad=$((bad+1))
-    else
-      echo "OK    $p"; ok=$((ok+1))
-    fi
-  done
+    [[ -n "${visto[$chave]:-}" ]] && continue
+    visto[$chave]=1
+    total_afirm=$((total_afirm+1))
+    case "$veredito" in
+      OK)             echo "OK    $chave"; ok=$((ok+1)) ;;
+      FALSA)          echo "FALSA $chave  ($motivo)"; bad=$((bad+1)) ;;
+      NAO_VERIFICADA) echo "NAO_VERIFICADA $chave  ($motivo)"; nv=$((nv+1)) ;;
+    esac
+  done < <(trechos_de "$arq")
+  pms[$arq]="$gs"
+  total_afirm=$((total_afirm + ${#agentes[@]}))
 
   for a in "${agentes[@]+"${agentes[@]}"}"; do
     [[ "$arq" == CLAUDE.md ]] && agvisto[$a]=1
@@ -122,7 +175,7 @@ fi
 #    (audit, passo 2.1). O lockfile, quando há, diz qual das duas é a verdade.
 if [[ -f CLAUDE.md && -n "${pms[CLAUDE.md]:-}" ]]; then
   lock=""
-  for l in pnpm-lock.yaml yarn.lock package-lock.json bun.lockb; do [[ -f $l ]] && { lock=$l; break; }; done
+  for l in pnpm-lock.yaml yarn.lock package-lock.json bun.lockb bun.lock; do [[ -f $l ]] && { lock=$l; break; }; done
   for arq in "${arquivos[@]}"; do
     [[ "$arq" == CLAUDE.md || -z "${pms[$arq]:-}" ]] && continue
     comum=false
@@ -142,8 +195,8 @@ fi
 
 echo "---"
 if $varios; then
-  echo "verificadas=$((ok+bad)) ok=$ok falsas=$bad divergencias=$div"
+  echo "verificadas=$((ok+bad)) ok=$ok falsas=$bad divergencias=$div nao_verificadas=$nv"
 else
-  echo "verificadas=$((ok+bad)) ok=$ok falsas=$bad"
+  echo "verificadas=$((ok+bad)) ok=$ok falsas=$bad nao_verificadas=$nv"
 fi
 [[ $bad -eq 0 && $div -eq 0 ]] || exit 3

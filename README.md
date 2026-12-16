@@ -149,13 +149,14 @@ relatório vazio.
 
 ## Status
 
-`0.3.0` — diagnostica, instala e registra.
+`0.4.0` — diagnostica, instala, registra e desinstala.
 
 | | disponível |
 |---|---|
 | `harness:audit` | sim, read-only |
 | `harness:install` — modo A, projeto existente | sim: fases 1 a 3 do `PLAN.md` §4 |
 | `harness:install` — modo B, projeto novo | sim: scaffold com módulos renomeados |
+| `harness:remove` | sim: sai o que tem a nossa marca e está intocado; o editado fica, e é relatado |
 | Catraca de violações | sim, genérica: a comparação é do harness, não da ferramenta |
 | Fronteiras em JS/TS | sim, via dependency-cruiser |
 | Catraca de casos de teste (T4) | sim, sem runner: JS/TS, Python e Go |
@@ -194,6 +195,7 @@ possível.
     docs/PLAN.md        como — construção da skill, implantação, deploy
     docs/CONFORMIDADE.md  mapa de validação — cada critério de §12, o mecanismo e o tipo
     docs/ESTRUTURA.md   mapa das peças — skills, hooks, gates, regras, trilha, evals
+    docs/SDLC.md        o ciclo de desenvolvimento em diagramas Mermaid
     docs/propostas/     propostas em discussão, ainda não normativas
     docs/adapters/      contrato de adaptador por linguagem
     docs/adr/           decisões deste repositório
