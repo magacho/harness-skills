@@ -92,3 +92,59 @@ t "settings.json sem hook nem marca do harness" \
   "jq -e '(has(\"_harness\") or has(\"hooks\")) | not' $N/.claude/settings.json"
 t "o que fica e cita .harness/ é apontado (C4)" \
   "jq -e '[.pendencias[] | select(test(\"^CLAUDE.md .*C4\"))] | length==1' $W/rm-novo.json"
+
+echo "→ remove / instalação anterior ao registro (0.3.0): na dúvida, a negação fica"
+V=$W/rm-velho; cp -a "$F/legado-customizado" "$V"
+"$I/plan-install.sh" "$V" > "$W/rm-velho.plan.json" 2>/dev/null
+"$I/gen-config.sh" "$V" --plan "$W/rm-velho.plan.json" --owner "Dona Eval" --fase 1 >/dev/null 2>&1
+# Simula a 0.3.0: sem o estado anterior, sem o registro do que foi mesclado, e
+# comandos sem marca.
+rm -f "$V"/.harness/settings.antes.* "$V/.harness/settings.harness.json"
+sed -i '/harness-generated:/d' "$V"/.claude/commands/*.md
+"$RM" "$V" --apply > "$W/rm-velho.json" 2>/dev/null
+t "as negações que podem ser nossas ficam (A7)" \
+  "jq -e '.permissions.deny | index(\"Bash(git tag:*)\")' $V/.claude/settings.json"
+t "e são ditas, não silenciadas (D4)" \
+  "jq -e '[.pendencias[] | select(test(\"negações\") and test(\"git tag:\"))] | length==1' $W/rm-velho.json"
+t "o allow que aponta para .harness/ sai assim mesmo" \
+  "! grep -q 'harness/' $V/.claude/settings.json"
+t "comando sem marca fica no disco" "[ -f $V/.claude/commands/plan.md ] && [ -f $V/.claude/commands/ship.md ]"
+t "e cada um vai para pendencias" \
+  "[ \$(jq '[.pendencias[] | select(test(\"sem marca\"))] | length' $W/rm-velho.json) -eq 4 ]"
+
+echo "→ remove / estado anterior conhecido, projeto escreveu depois"
+P=$W/rm-novo-settings; cp -a "$F/legado-com-ciclos" "$P"
+"$I/plan-install.sh" "$P" > "$W/rm-ns.plan.json" 2>/dev/null
+"$I/gen-config.sh" "$P" --plan "$W/rm-ns.plan.json" --owner "Dona Eval" --fase 1 >/dev/null 2>&1
+jq '.permissions.allow += ["Bash(make test:*)"]' "$P/.claude/settings.json" > "$W/rm-ns.s" \
+  && cp "$W/rm-ns.s" "$P/.claude/settings.json"
+"$RM" "$P" --apply > "$W/rm-ns.json" 2>/dev/null
+t "settings.json que não existia, mas ganhou entrada do projeto, é podado" \
+  "jq -e '.settings.acao==\"podar\"' $W/rm-ns.json"
+t "e só a entrada do projeto sobra" \
+  "jq -e '. == {permissions: {allow: [\"Bash(make test:*)\"]}}' $P/.claude/settings.json"
+
+echo "→ remove / o teto mudou entre instalações"
+T=$W/rm-teto; cp -a "$F/legado-com-ciclos" "$T"
+"$I/plan-install.sh" "$T" > "$W/rm-teto.plan.json" 2>/dev/null
+"$I/gen-config.sh" "$T" --plan "$W/rm-teto.plan.json" --owner "Dona Eval" --ceiling assistido --fase 1 >/dev/null 2>&1
+jq '.autonomy_ceiling = "autonomo"' "$T/.harness/harness.json" > "$W/rm-teto.h" && cp "$W/rm-teto.h" "$T/.harness/harness.json"
+"$I/gen-config.sh" "$T" --plan "$W/rm-teto.plan.json" --owner "Dona Eval" --fase 1 >/dev/null 2>&1
+"$RM" "$T" --apply > "$W/rm-teto.json" 2>/dev/null
+t "a negação do teto antigo também sai: o registro acumula" "[ ! -e $T/.claude/settings.json ]"
+
+echo "→ install / /ship: o do projeto fica, o legado é regerado com marca"
+Q=$W/rm-ship; cp -a "$F/legado-com-ciclos" "$Q"; mkdir -p "$Q/.claude/commands"
+printf -- '---\ndescription: o nosso ship\n---\nfaça do nosso jeito\n' > "$Q/.claude/commands/ship.md"
+"$I/gen-commands.sh" "$Q" > "$W/rm-ship.json" 2>/dev/null
+t "/ship do projeto não é sobrescrito (D3)" "grep -q 'do nosso jeito' $Q/.claude/commands/ship.md"
+t "e o pulo é relatado" "jq -e '.pulados | any(test(\"ship.md\"))' $W/rm-ship.json"
+rm "$Q/.claude/commands/ship.md"
+"$I/gen-commands.sh" "$Q" --verificado "npm test" >/dev/null 2>&1
+sed -i '/harness-generated:/d' "$Q/.claude/commands/ship.md"      # como a 0.3.0 deixava
+"$I/gen-commands.sh" "$Q" --verificado ".harness/gate-size.sh" >/dev/null 2>&1
+t "/ship legado (sem marca, intocado) é regerado" \
+  "grep -q 'harness-generated:' $Q/.claude/commands/ship.md && grep -q 'gate-size' $Q/.claude/commands/ship.md"
+sed -i '/harness-generated:/d; s/Não faça push/Nunca faça push/' "$Q/.claude/commands/ship.md"
+"$I/gen-commands.sh" "$Q" --verificado "npm test" >/dev/null 2>&1
+t "/ship legado editado fica" "grep -q 'Nunca faça push' $Q/.claude/commands/ship.md"

@@ -53,9 +53,11 @@ escreve_marcado() {  # escreve_marcado <nome> < corpo
   corpo=$(cat)
   if [[ -e "$dest" ]]; then
     if ! grep -q 'harness-generated:' "$dest"; then
-      # Até a 0.3.0 o /ship era reescrito em toda instalação, sem marca. O
-      # ship.md sem marca com a nossa descrição exata é esse legado: é nosso.
-      if [[ "$1" != ship || "$(sed -n 2p "$dest")" != "$DESC_SHIP" ]]; then
+      # Até a 0.3.0 o /ship era reescrito em toda instalação, sem marca. Um
+      # ship.md sem marca igual ao nosso, fora a lista do passo 1 (que muda com
+      # os gates), é esse legado: é nosso. Editado em qualquer outra linha, fica.
+      sem_lista() { sed '/^1\. /,/^2\. /{/^2\. /!d;}'; }
+      if [[ "$1" != ship ]] || [[ "$(sem_lista < "$dest")" != "$(sem_lista <<<"$corpo")" ]]; then
         pulados+=("$rel — já existe e não é nosso; comando do projeto manda")
         return 0
       fi

@@ -145,8 +145,9 @@ adoção: quem hesita em instalar hesita porque não sabe como sair.
   comando que instalamos do que o projeto escreveu.
 - **`/ship` deixou de sobrescrever o do projeto.** Era reescrito em toda
   instalação, sem marca, por cima do que existisse. Agora segue D3 como o resto;
-  o `ship.md` sem marca com a nossa descrição exata é reconhecido como legado da
-  0.3.0 e regerado.
+  o `ship.md` sem marca idêntico ao que a 0.3.0 gerava (fora a lista de gates do
+  passo 1) é reconhecido como legado e regerado; editado em qualquer outra
+  linha, fica.
 
 ## [0.3.0] — 2026-08-27
 
