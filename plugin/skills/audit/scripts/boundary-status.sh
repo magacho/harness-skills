@@ -20,17 +20,21 @@ if [[ ! -f "$root/package.json" ]]; then
 fi
 [[ -x "$adapter" ]] || { echo "ADAPTADOR_AUSENTE: $adapter" >&2; exit 3; }
 
-# Alvos reais do repositório, na mesma ordem que plan-install.sh usa. Assumir
+# Alvos reais do repositório, pelo mesmo script que plan-install.sh usa. Assumir
 # "src modules" media o diretório errado e ainda assim saía 0: o grafo não era
-# cruzado e a dimensão do baseline voltava vazia — verde sem ter medido.
-alvos=()
-for parent in modules packages apps libs services src; do
-  [[ -d "$root/$parent" ]] && { alvos+=("$parent"); break; }
-done
+# cruzado e a dimensão do baseline voltava vazia — verde sem ter medido. E parar
+# no primeiro diretório-pai que casava media só packages/ num monorepo que
+# também tem apps/.
+modjson=$("$here/module-targets.sh" "$root") || { echo "NAO_MEDIDO: module-targets falhou." >&2; exit 3; }
+mapfile -t alvos < <(jq -r '.alvos[]' <<<"$modjson")
 if [[ ${#alvos[@]} -eq 0 ]]; then
   echo "SEM_ALVO: nenhum diretório de código reconhecido (modules, packages, apps, libs, services, src)." >&2
   echo "Isto NÃO é verde: o grafo não foi medido." >&2
   exit 3
+fi
+if jq -e '.workspaces.declarados and (.workspaces.resolvidos | not)' <<<"$modjson" >/dev/null; then
+  echo "WORKSPACES_SEM_LINKS: há workspaces declarados e faltam os links dos pacotes em node_modules/." >&2
+  echo "Import por nome de pacote fica sem resolver: a contagem abaixo é um piso, não o total." >&2
 fi
 
 # Config do projeto manda. Sem ela, uma mínima e descartável só para dimensionar
