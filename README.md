@@ -182,6 +182,8 @@ possível.
     docs/HARNESS.md     regras — 58 regras, cada uma rastreando a um resultado
     docs/PLAN.md        como — construção da skill, implantação, deploy
     docs/CONFORMIDADE.md  mapa de validação — cada critério de §12, o mecanismo e o tipo
+    docs/ESTRUTURA.md   mapa das peças — skills, hooks, gates, regras, trilha, evals
+    docs/propostas/     propostas em discussão, ainda não normativas
     docs/adapters/      contrato de adaptador por linguagem
     docs/adr/           decisões deste repositório
     evals/              fixtures e testes dos scripts
