@@ -87,17 +87,20 @@ já existe e falha **só no que é novo** — e o baseline só encolhe. Isso con
 "40 erros, gate inútil" em "40 erros parados": a decadência para antes de
 qualquer refactor.
 
-É a regra que torna o harness aplicável a código que já existe. São duas
+É a regra que torna o harness aplicável a código que já existe. São três
 catracas, com semânticas diferentes de propósito:
 
-| | fronteira | tamanho |
-|---|---|---|
-| pergunta | esta dependência existe? | este arquivo passou do teto? |
-| baseline | conjunto de violações | `{caminho: linhas}` |
-| falha quando | aparece violação nova | arquivo novo passa do teto, ou um antigo cresce |
-| depende de ferramenta | sim, por adaptador | não — contagem de linha vale em toda linguagem |
+| | fronteira | tamanho | casos de teste |
+|---|---|---|---|
+| pergunta | esta dependência existe? | este arquivo passou do teto? | algum caso sumiu, foi pulado ou focado? |
+| baseline | conjunto de violações | `{caminho: linhas}` | `{caminho: {casos, pulados, focados}}` |
+| falha quando | aparece violação nova | arquivo novo passa do teto, ou um antigo cresce | casos caem, ou pulados/focados sobem |
+| depende de ferramenta | sim, por adaptador | não — contagem de linha vale em toda linguagem | não — padrão textual por linguagem (JS/TS, Python, Go) |
 
-Em projeto novo os dois baselines nascem vazios, e aí o teto age como limite
+A de testes existe para que um gate de teste não ensine o agente a apagar teste
+(T4): fazer o teste passar removendo o caso é o contorno mais barato que há.
+
+Em projeto novo os baselines nascem vazios, e aí o teto age como limite
 absoluto. Um mecanismo, dois regimes.
 
 ## God file e god function
@@ -155,6 +158,8 @@ relatório vazio.
 | `harness:install` — modo B, projeto novo | sim: scaffold com módulos renomeados |
 | Catraca de violações | sim, genérica: a comparação é do harness, não da ferramenta |
 | Fronteiras em JS/TS | sim, via dependency-cruiser |
+| Catraca de casos de teste (T4) | sim, sem runner: JS/TS, Python e Go |
+| Teste relacionado por turno, cobertura (T1–T3, T5–T8) | não ainda — etapas 3 e 4 de `docs/propostas/gates-de-teste.md` |
 | Fronteiras em Python, JVM, Go | não — contrato de adaptador escrito, ausência declarada em voz alta |
 | Telemetria e `/stats` | sim, nos dois modos; retrofit enxerta em hook editado à mão sem sobrescrevê-lo |
 | Roster de subagentes (fase 4) | parcial: o `architect` é instalado nos dois modos, com a fronteira do repositório real; o revisor de mudança é manual |
@@ -185,7 +190,7 @@ possível.
       scripts/adapters/     o contrato de adaptador, implementado
     docs/USAGE.md       guia de uso — avaliação, instalação, saídas reais
     docs/INTENT.md      por quê — problema, resultados (R1–R12), o que não queremos
-    docs/HARNESS.md     regras — 58 regras, cada uma rastreando a um resultado
+    docs/HARNESS.md     regras — 67 regras, cada uma rastreando a um resultado
     docs/PLAN.md        como — construção da skill, implantação, deploy
     docs/CONFORMIDADE.md  mapa de validação — cada critério de §12, o mecanismo e o tipo
     docs/ESTRUTURA.md   mapa das peças — skills, hooks, gates, regras, trilha, evals

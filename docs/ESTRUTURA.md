@@ -13,7 +13,7 @@ decide e de qual regra ela vem. Não cria regra e não ensina a usar.
 | **que peças existem e como se encaixam** | este documento |
 
 Se divergir do código, o código manda e esta página está velha. Alinhado a
-`HARNESS.md` v2.2 · produto v0.3.0 · esta página v1.0
+`HARNESS.md` v2.3 · produto v0.3.0 · esta página v1.1
 
 ---
 
@@ -33,7 +33,7 @@ O repositório tem **dois planos**, e quase toda confusão vem de misturá-los:
       commands/                      /harness:version · /harness:stats
       scripts/                       a implementação dos dois comandos
       skills/audit/                  diagnostica, read-only
-        scripts/                     detect-stack · check-claims · outras-ferramentas · module-targets · boundary-status · size-status · context-size-status · telemetry-status
+        scripts/                     detect-stack · check-claims · outras-ferramentas · module-targets · boundary-status · size-status · test-status · context-size-status · telemetry-status
         reference/                   checklist de conformidade · modelo de relatório
       skills/install/                instala, dois modos
         scripts/                     plan-install · gen-config · gen-context · gen-commands · gen-agents · gen-baseline · scaffold · smoke-test · instrument-hook · merge-settings.jq
@@ -41,7 +41,7 @@ O repositório tem **dois planos**, e quase toda confusão vem de misturá-los:
         assets/retrofit/hooks/       os quatro hooks, uma cópia para os dois modos
         assets/commands/             /plan, /review, /stats — fonte única dos comandos
         assets/agents/               architect — fonte única dos subagentes
-        assets/gate/                 os dois gates com catraca (fronteira, tamanho)
+        assets/gate/                 os três gates com catraca (fronteira, tamanho, casos de teste)
         assets/telemetry/            emissor e leitor da trilha
         assets/template/             o scaffold do modo B, um projeto TS de quatro módulos
         reference/checkpoints.md     o que exibir e o que perguntar entre as fases
@@ -76,9 +76,10 @@ o checklist de `HARNESS.md` §12.
 | `context-size-status.sh` | o `CLAUDE.md` passou de ~60 linhas na raiz ou ~15 no módulo? | C5 → R1, R9 |
 | `boundary-status.sh` | quantas violações de fronteira uma catraca congelaria | V7 → R7 |
 | `size-status.sh` | quantos god files, mediana, p95, quantos acima do teto | V10 → R4 |
+| `test-status.sh` | runner, arquivos e casos de teste, skips e focos, cobertura configurada, CI roda a suíte — sem rodar teste | T4 → R2, R7 |
 | `telemetry-status.sh` | a trilha existe, está ligada, o que registrou | V12, V13 → R6 |
 
-Código de saída `3` em `boundary-status` e `size-status` significa **dimensão não
+Código de saída `3` em `boundary-status`, `size-status` e `test-status` significa **dimensão não
 medida** — nunca "zero problemas" (`CONFORMIDADE.md` §5.2).
 
 ### `harness:install` — escreve, sempre com confirmação
@@ -100,7 +101,7 @@ mecanismo (`PLAN.md` §1, emenda).
 | `gen-commands.sh` | instala `/plan`, `/review`, `/stats` e gera o `/ship`, nos dois modos; a diferença entre modos é derivada do estado do repositório, nunca de segunda cópia |
 | `gen-baseline.sh` | fase 2: congela os dois baselines; recusa se regerar afrouxaria |
 | `scaffold.sh` | modo B: copia o template com os nomes do domínio |
-| `smoke-test.sh` | V9: planta violação nos dois gates, exige reprovação, remove |
+| `smoke-test.sh` | V9 e T9: planta violação nos três gates (ciclo, arquivo gordo, `.skip`), exige reprovação, remove |
 | `instrument-hook.sh` | enxerta telemetria em hook editado à mão, sem mover uma linha dele (D3) |
 | `gen-agents.sh` | instala o `architect` nos dois modos, com os módulos e o gate do repositório real |
 | `merge-settings.jq` | une `settings.json` sem perder `deny` nem hook do projeto; recusa em vez de perder |
@@ -141,6 +142,7 @@ Lista completa, com a saída real, em `USAGE.md` §7. Aqui, por função:
 |---|---|---|---|---|
 | 1 | fronteira — `.harness/gate-boundaries.sh` | adaptador (`dependency-cruiser` em JS/TS) | **presença**: diferença de conjunto sobre `[{origem, destino, regra}]` | há adaptador; sem ele, sai 3 e declara (D4) |
 | 2 | tamanho — `.harness/gate-size.sh` | contagem de linha física | **grandeza**: `{caminho: linhas}`, o número não sobe | sempre — vale em qualquer stack |
+| 2b | casos de teste — `.harness/gate-tests-count.sh` | padrão textual de caso, por linguagem; não roda teste | **grandeza invertida**: casos não caem, pulados e focados não sobem (T4) | sempre; arquivo de teste apagado reprova mesmo fora do escopo |
 | 3 | lint | o comando do projeto | — | **só se estava verde no dia da instalação** |
 | 4 | typecheck | o compilador | — | idem |
 
@@ -159,6 +161,7 @@ plataforma trata como bloqueio.
 | `.harness/harness.json` | dono, teto de autonomia, `anti_loop_tries`, formatador, adaptador, alvos, gates ligados, telemetria |
 | `.harness/baseline.json` | catraca de fronteira: as violações congeladas |
 | `.harness/baseline-size.json` | catraca de tamanho: `{caminho: linhas}` |
+| `.harness/baseline-tests.json` | catraca de testes: `{caminho: {casos, pulados, focados}}` |
 | `.harness/adapters/node.sh` | cópia do adaptador dentro do repositório (D1 → R8) |
 | `.claude/settings.json` | permissões e registro dos hooks |
 | `CLAUDE.md` raiz e por módulo | instrução gerada; a linha "hoje importa" vem do grafo real (C3, C6) |
@@ -187,7 +190,7 @@ Uma fonte só, `assets/commands/` + `gen-commands.sh`, para os dois modos.
 
 ## 4. As regras, por família
 
-58 regras em `HARNESS.md`, cada uma com `→ R`. A tabela diz onde cada família
+67 regras em `HARNESS.md`, cada uma com `→ R`. A tabela diz onde cada família
 vira mecanismo.
 
 | família | regras | sobre | onde vira mecanismo |
@@ -196,6 +199,7 @@ vira mecanismo.
 | **C** — contexto | 6 | `CLAUDE.md` hierárquico e verdadeiro | `check-claims.sh`, `context-size-status.sh`; `gen-context.sh` |
 | **E** — especificação | 7 | entender a demanda antes de executar | `/plan` — é etapa da thread principal, sem gate |
 | **V** — verificação | 13 | hooks, gates, catracas, trilha | `on-edit.sh`, `verify.sh`, `gate-*.sh`, `log.sh`, `stats.sh` |
+| **T** — teste | 9 | teste como oráculo, e a trava contra apagar teste | T4 e T9: `gate-tests-count.sh`, `smoke-test.sh`, `test-status.sh`. T1–T3 e T5–T8 ainda não |
 | **A** — ambiente e autonomia | 9 | produção, segredo, teto de autonomia | `permissions.deny`, `guard-prod.sh`, `harness.json → autonomy_ceiling` |
 | **G** — agentes | 6 | papéis e o que cada um não repete | `architect.md`, `/review` |
 | **D** — distribuição | 6 | idempotência, dono, ausência declarada | marca `harness-generated: <versão> sha=…` (que também guia o `harness:remove`), `--owner`, exit 3 |
@@ -244,7 +248,7 @@ sai com o tamanho da trilha que o produziu, e o que vem de transcript é rotulad
 | comandos, agentes e contrato | `20-version`, `30-adapter`, `92-comandos`, `93-agentes` |
 | instalação | `40-plan`, `42-monorepo`, `50-retrofit`, `55-merge-settings`, `57-migracao` |
 | gate de turno | `65-anti-loop`, `67-hook-silencioso` |
-| catracas | `60-catraca-fronteira`, `70-catraca-tamanho` |
+| catracas | `60-catraca-fronteira`, `70-catraca-tamanho`, `72-catraca-testes` |
 | trilha | `75-telemetria` |
 | degradação e greenfield | `80-sem-adaptador`, `90-scaffold` |
 | ponta a ponta | `95-fumaca` |
@@ -264,11 +268,12 @@ justificativa em `PLAN.md` §9 e `CONFORMIDADE.md` §6.
 | | estado |
 |---|---|
 | adaptador de fronteira para Python, JVM, Go | não; o contrato de quatro verbos está escrito em `docs/adapters/` |
-| **gate de teste** | **não.** Nenhum hook roda a suíte. Teste aparece só como pergunta no `/plan` ("qual teste"), como item de leitura no `/review` ("testes ausentes") e como `pnpm test` no `/ship` gerado para o modo B. O modo A não roda teste em nenhum momento |
-| **gate de cobertura** | **não.** Nenhum script mede, compara ou congela cobertura. `coverage/` aparece só na lista de poda da varredura |
+| **teste por turno** (T1–T3, T8) | **não.** Nenhum hook roda a suíte. A catraca de casos (T4) já impede apagar, pular e focar teste; rodar o teste relacionado é a etapa 3 da proposta |
+| **cobertura** (T5–T7) | **não.** Nenhum script mede, compara ou congela cobertura; `test-status.sh` só diz se ela está configurada. Etapa 4 da proposta |
 | roster completo | só o `architect`; revisor de mudança, testes e segurança não |
 | varredura de segredo no repositório alvo | não; as permissões impedem ler `.env`, não detectam credencial commitada |
 | piloto e repositório de terceiro | parcial: um avaliador externo, um defeito grave encontrado |
 
-As duas linhas em negrito são o ponto de partida da proposta em
-`docs/propostas/gates-de-teste.md`.
+As duas linhas em negrito são as etapas 3 e 4 de
+`docs/propostas/gates-de-teste.md`; as etapas 1 e 2 (`test-status.sh` e T4) já
+estão no produto.

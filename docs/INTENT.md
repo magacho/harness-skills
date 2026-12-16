@@ -6,7 +6,7 @@ desejado, o que explicitamente não queremos, e como saber se funcionou.
 As regras derivam deste documento (`HARNESS.md`). A implantação deriva das regras
 (`PLAN.md`). Se uma regra não serve a nada declarado aqui, ela é cerimônia e sai.
 
-Versão 1.1 · Público: qualquer equipe que adote o harness, não um projeto ou
+Versão 1.2 · Público: qualquer equipe que adote o harness, não um projeto ou
 empresa específicos.
 
 ---
@@ -287,6 +287,9 @@ Desenhamos contra estas, em ordem de probabilidade:
    faz a etapa ser pulada — e aí ela não existe nem quando importa.
 9. **Teto de autonomia decorativo.** Parâmetro que qualquer pressa contorna.
    → Sustentado por permissão, elevável só com revisão.
+10. **Teste que encolhe para a tarefa passar.** Caso apagado, pulado ou
+    afrouxado: o gate fica verde e a garantia some — e o diff do teste parece
+    trabalho. → O número de casos é catraca, como o tamanho de arquivo.
 
 ## 12. Restrições que aceitamos
 

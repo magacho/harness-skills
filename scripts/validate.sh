@@ -132,6 +132,26 @@ grep -q 'gate-size.sh' plugin/skills/install/scripts/gen-config.sh \
 grep -q 'gate-size.sh' plugin/skills/install/scripts/scaffold.sh \
   || err "scaffold.sh não instala o gate de tamanho"
 
+echo "→ catraca de casos de teste: gate, instalação, fumaça e audit (T4/T9)"
+TC=plugin/skills/install/assets/gate/tests-count.sh
+[[ -x "$TC" ]] || err "catraca de casos de teste ausente (T4)"
+grep -q 'baseline-tests.json' "$TC" || err "a catraca de testes não tem baseline próprio (T4)"
+grep -q -- '--tighten' "$TC" || err "a catraca de testes não tem caminho para apertar"
+# A recusa tem de ensinar a saída certa: corrigir o código, não o teste.
+grep -q 'Corrija o' "$TC" || err "a recusa da catraca de testes não ensina (A4 → R1)"
+# A varredura é a do gate de tamanho. Um terceiro find foi o defeito de 0.2.7.
+grep -qE '^[^#]*\bfind\b' "$TC" && err "a catraca de testes tem varredura própria; use gate-size.sh --measure"
+for f in plugin/skills/install/assets/retrofit/hooks/verify.sh \
+         plugin/skills/install/scripts/gen-config.sh \
+         plugin/skills/install/scripts/scaffold.sh \
+         plugin/skills/install/scripts/smoke-test.sh; do
+  grep -q 'gate-tests-count.sh' "$f" || err "$f não conhece a catraca de testes"
+done
+grep -q 'baseline-tests.json' plugin/skills/remove/scripts/remove.sh \
+  || err "harness:remove deixaria o baseline de testes para trás"
+grep -q 'test-status.sh' plugin/skills/audit/SKILL.md \
+  || err "o audit não mede os testes"
+
 echo "→ hook mora em um lugar só, e a trava de produção é provada"
 for h in on-edit verify guard-prod cleanup; do
   n=$(find plugin/skills/install/assets -name "$h.sh" | wc -l)

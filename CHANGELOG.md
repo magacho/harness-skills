@@ -5,6 +5,24 @@ confiança.
 
 ## [Não lançado]
 
+### Adicionado — catraca de casos de teste (T4) e dimensão dos testes no audit
+- `.harness/gate-tests-count.sh`: o número de casos de teste por arquivo não
+  desce, e o de pulados (`.skip`, `xit`, `@pytest.mark.skip`, `t.Skip`) e
+  focados (`.only`, `fit`) não sobe. Conta por padrão textual em JS/TS, Python e
+  Go, sem runner. Baseline em `.harness/baseline-tests.json`, gravado na fase 2;
+  `--tighten` só aperta, `--init` recusa afrouxar sem `--force`, `--rename` move.
+  Arquivo de teste apagado reprova mesmo fora do escopo da sessão: `rm` não
+  passa pelo hook de edição.
+- `verify.sh` chama a catraca depois da de tamanho; `smoke-test.sh` prova com um
+  `.skip` plantado (T9); modo A e modo B instalam igual; `harness:remove` leva o
+  baseline; `/stats` mostra `tests_count` na cobertura.
+- `test-status.sh` no audit: runner declarado, arquivos e casos de teste,
+  pulados e focados, razão teste/código, cobertura configurada e se o CI roda a
+  suíte. Não executa teste. Seção *Testes* no relatório.
+- Norma: `HARNESS.md` 2.3 ganha a família T (T1–T9, 67 regras), `INTENT.md` 1.2
+  o fracasso nº 10, `PLAN.md` o passo 9. T1–T3 e T5–T8 são norma sem mecanismo
+  ainda, declarados em `CONFORMIDADE.md` §6.
+
 ### Documentação — mapa da estrutura e proposta de gates de teste
 - `docs/ESTRUTURA.md`: mapa das peças existentes (skills, scripts, hooks, gates,
   catracas, regras por família, trilha, evals) e do que não existe. `validate.sh`

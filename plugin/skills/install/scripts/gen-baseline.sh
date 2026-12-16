@@ -49,13 +49,28 @@ else
   echo "sem catraca de tamanho: .harness/gate-size.sh ou .size ausente." >&2
 fi
 
+# --- catraca de casos de teste (T4): também sem adaptador --------------------
+tests_rep='null'
+gate_tc="$root/.harness/gate-tests-count.sh"
+if [[ -x "$gate_tc" ]] && jq -e '.tests' "$cfg" >/dev/null 2>&1; then
+  args=(--init); [[ $force -eq 1 ]] && args+=(--force)
+  if out=$("$gate_tc" "${args[@]}" 2>&1); then
+    tests_rep="$out"
+  else
+    echo "$out" >&2
+    exit 1
+  fi
+else
+  echo "sem catraca de testes: .harness/gate-tests-count.sh ou .tests ausente." >&2
+fi
+
 adapter=$(jq -r '.boundary.adapter // empty' "$cfg")
 if [[ -z "$adapter" ]]; then
   # D4 → R10: a lacuna é dita em voz alta, e não aborta o resto da instalação.
   echo "SEM CATRACA DE FRONTEIRA: $(jq -r '.boundary.reason // "esta stack não tem adaptador de fronteira"' "$cfg")" >&2
   echo "O harness fica instalado e ativo; o gate de fronteira, não. A catraca de" >&2
   echo "TAMANHO não depende de adaptador e está ligada — veja o relatório." >&2
-  jq -n --argjson sz "$size_rep" '{fronteira: null, tamanho: $sz}'
+  jq -n --argjson sz "$size_rep" --argjson tc "$tests_rep" '{fronteira: null, tamanho: $sz, testes: $tc}'
   exit 3
 fi
 
@@ -90,10 +105,11 @@ printf '%s\n' "$novo" > "$baseline"
 n=$(jq 'length' <<<"$novo")
 
 jq -n --argjson n "$n" --argjson v "$novo" --arg p ".harness/baseline.json" \
-      --argjson sz "$size_rep" '
+      --argjson sz "$size_rep" --argjson tc "$tests_rep" '
   { fronteira:
       { baseline: $p, violacoes_congeladas: $n,
         catraca: (if $n > 0 then "ligada: o gate falha só no que é novo"
                   else "ligada: repositório limpo, qualquer violação é nova" end),
         por_regra: ($v | group_by(.regra) | map({(.[0].regra): length}) | add // {}) },
-    tamanho: $sz }'
+    tamanho: $sz,
+    testes: $tc }'

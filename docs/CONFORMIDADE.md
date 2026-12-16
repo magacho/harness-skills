@@ -8,7 +8,7 @@ Não cria regra. Se divergir de `HARNESS.md`, o `HARNESS.md` manda. Se divergir 
 código, o código manda e esta página está velha — reverifique com
 `./scripts/validate.sh` e `./evals/run.sh` (§7).
 
-Alinhado a `HARNESS.md` v2.2 · scripts do produto v0.3.0 · esta página v1.5
+Alinhado a `HARNESS.md` v2.3 · scripts do produto v0.3.0 · esta página v1.6
 
 ---
 
@@ -49,7 +49,7 @@ catraca) é **D no produto** — `validate.sh` reprova se o `eslint.config.js`
 enviado ganhar um `max-lines` — e **IA no repositório alvo**, porque o `audit`
 não lê a config de lint do projeto. O critério é o mesmo; a confiança, não.
 
-## 3. Os 19 critérios de `HARNESS.md` §12
+## 3. Os 24 critérios de `HARNESS.md` §12
 
 | # | critério (regra) | validação no repositório alvo | tipo | prova no produto |
 |---|---|---|---|---|
@@ -72,6 +72,11 @@ não lê a config de lint do projeto. O critério é o mesmo; a confiança, não
 | 17 | Hook que decide deixa trilha, sem falhar, bloquear ou vazar argumento `V12 → R6` | `.harness/log.sh` é sourceado pelos três hooks que decidem — `guard-prod`, `verify`, `on-edit` — e `cleanup.sh` fica **deliberadamente** fora, porque apaga rastro de sessão. A casca `harness_log() { { … } >/dev/null 2>&1 \|\| true; }` é o que torna "não derruba o hook" estrutural em vez de disciplina; `harness_bin` é o que torna "não vaza" estrutural, gravando só o primeiro token no veredito permissivo, e o truncamento de `subject` mora no emissor, não no chamador — regra de vazamento que depende de cada call site lembrar já vazou | **D** | `75-telemetria`: trilha sem permissão de escrita com o guard ainda negando; `API_KEY=` e senha de URL ausentes do arquivo; stdout vazio no caminho permissivo. `validate.sh` reprova hook que monta JSON por fora do emissor, `cleanup.sh` instrumentado, e a perda da casca |
 | 18 | A estatística distingue zero medido de zero desconhecido `V13 → R6` | `stats.sh` calcula `cobre_a_janela` a partir do primeiro evento da trilha e da janela pedida, e o texto humano tem três saídas diferentes para "0 bloqueios": trilha vazia (*sem dado*), trilha que cobre (*é um fato sobre o repositório*) e trilha curta (*não há dado sobre o resto*). O que vem dos transcripts é rotulado `RECONSTRUÍDO`, e `permissao.allow_efetivo` é `null` — não `true` — quando não há transcript | **D** | `75-telemetria`: os três ramos, e o `null` do modo de permissão desconhecido. `validate.sh` exige `cobre_a_janela` e o rótulo de reconstrução |
 | 19 | Cada subagente declara o que não repete `G3 → R9` | `.claude/agents/architect.md`, instalado nos dois modos por `gen-agents.sh`, tem a seção "O que você NÃO repete" gerada do estado (gate de fronteira se existe, gate de tamanho, a parte do `/review`). Read-only por permissão — `tools: Read, Grep, Glob` (`G2`). Se o que ele diz é suficiente continua sendo leitura. O revisor de mudança não é instalado — metade da onda, declarada como metade | **D** (presença) + **IA** (conteúdo) | `93-agentes`; `validate.sh` reprova agente sem a seção ou com ferramenta de escrita |
+| 20 | Caso de teste removido, pulado ou focado reprova; afrouxar exige `--force` `T4 → R2,R7` | `.harness/gate-tests-count.sh` conta por padrão textual (JS/TS `it`/`test` e modificadores, `x`/`f`; Python `def test`, `@pytest.mark.skip`; Go `func Test`, `t.Skip`), baseline `{caminho: {casos, pulados, focados}}`, chamado pelo `verify.sh` com `--scope`. Arquivo de teste apagado reprova mesmo fora do escopo, porque `rm` não deixa rastro de sessão. `--init` recusa afrouxar; `--tighten` só aperta; `--rename` move sem folga | **D** | `72-catraca-testes` |
+| 21 | **`.skip` plantado reprova** `T9 → R3` | `smoke-test.sh` planta `__harness_smoke_tests__/plantado.test.js` com `it.skip`, exige `rc = 1` com ele e `rc = 0` sem, e remove | **D** | `72-catraca-testes` |
+| 22 | Teste relacionado por turno, ou lacuna dita `T1 → R2` | não implementado (etapa 3 da proposta) | **✗** | — |
+| 23 | Teste que falhava na instalação no baseline, que encolhe `T3 → R7` | não implementado (etapa 3) | **✗** | — |
+| 24 | Arquivo tocado não perde cobertura `T5 → R7` | não implementado (etapa 4). `test-status.sh` só diz se há config de cobertura | **✗** | — |
 
 ## 4. Os gates no repositório instalado
 
@@ -84,6 +89,7 @@ O que efetivamente roda depois da instalação, e sob qual regime:
 | typecheck | fim de turno | compilador | — | idem, com saída filtrada pelo escopo da sessão |
 | fronteira | fim de turno | `dependency-cruiser`: `sem-ciclos` (error) e `sem-orfaos` (warn) | **presença** — diferença de conjunto sobre `[{origem,destino,regra}]` | sim |
 | tamanho | fim de turno | contagem de linha | **grandeza** — `{caminho: linhas}`, o número não sobe | sim |
+| casos de teste | fim de turno | padrão textual de caso, sem runner | **grandeza invertida** — casos não caem, pulados e focados não sobem | sim |
 | produção | por tool call | `permissions.deny` + regex do `guard-prod.sh` | — | sim (`permissionDecision: deny`) |
 | trilha | por decisão de hook | nenhum — registra, não julga | — | **nunca**, por desenho (V12) |
 
@@ -190,6 +196,17 @@ O que o checklist afirma e a implementação ainda não mede:
    somando também os turnos que saíram cedo. Fechar depende de o projeto adotar a
    assinatura nova de `deny()`/`fail()`, que é edição revisada e não coisa que a
    instalação possa fazer sozinha.
+7. **O patamar da catraca de testes sobe à mão (T4, item 20).** Caso novo só
+   entra no baseline com `--tighten`. Até lá, apagar o caso que acabou de ser
+   escrito não reprova — o gate avisa que há patamar a travar, mas não trava
+   sozinho, porque o gate de turno não escreve em disco (V6). A garantia cobre
+   todo caso que existia na instalação ou no último `--tighten`.
+8. **Contagem textual não é parser (T4).** Uma DSL de teste fora dos padrões
+   conhecidos não é contada, e `test(` fora de teste, num arquivo de teste,
+   conta como caso. Os padrões estão expostos em `--defaults`; erro de contagem
+   vira eval.
+9. **T1–T3 e T5–T8 não têm mecanismo** (itens 22–24). A família inteira é norma;
+   só T4 e T9 estão no produto.
 
 ## 7. Como reverificar
 
@@ -212,6 +229,9 @@ motivo** — a mesma regra D4 que a skill cobra dos outros.
 
 ## Histórico
 
+- **1.6** — itens 20–24, família T (`HARNESS.md` 2.3). T4 e T9 entram como **D**
+  com `72-catraca-testes`; T1, T3 e T5 entram como **✗**, declarados. Lacunas
+  §6.7–9: patamar subido à mão, contagem textual, e o resto da família.
 - **1.5** — item 19: o `architect` passa a ser instalado nos dois modos, e a
   presença da seção "não repete" e o read-only por permissão ganham eval
   (`93-agentes`). Item 1: `check-claims.sh` também verifica subagente citado.

@@ -8,7 +8,7 @@ lá.** Regra sem R correspondente é cerimônia e foi removida — ver §12.
 
 A implantação é o `PLAN.md`. Este documento não descreve como instalar.
 
-Versão 2.2 · Escopo: harness distribuível, adotável por qualquer projeto
+Versão 2.3 · Escopo: harness distribuível, adotável por qualquer projeto
 
 ---
 
@@ -143,7 +143,7 @@ ela não existe nem quando importa.
 
 ---
 
-## 6. Verificação — regras V
+## 6. Verificação — regras V e T
 
 **V1 — Rastreamento silencioso.** `→ R2, R9`
 O hook por edição registra os caminhos editados. Nunca reporta ao agente, nunca
@@ -236,6 +236,57 @@ como **reconstruído**, nunca como medido.
 *Por que:* é a mesma família de C4. Um relatório que imprime zero sem dizer sobre
 quanto tempo produz confiança falsa — e confiança falsa em número de segurança é
 pior que não ter o número.
+
+### Teste — regras T
+
+Os gates de V respondem se o código está **bem formado**; nenhum responde se
+ele **faz o que deveria**. Teste é esse oráculo (P3), e traz um modo de
+fracasso próprio: o agente fazer o teste passar em vez de fazer o código
+funcionar (`INTENT.md` §11, nº 10). Por isso a trava (T4) vem antes do gate.
+
+**T1 — Por turno, só o teste relacionado.** `→ R2, R9`
+O gate de turno roda os testes que o runner associa aos arquivos da sessão. A
+suíte inteira é do CI. Runner que não sabe relacionar não ganha suíte inteira
+por turno: a lacuna é declarada (D4).
+
+**T2 — Orçamento de tempo, com saída declarada.** `→ R9`
+Teste relacionado tem teto de tempo (default 60s). Estourou: o turno não
+bloqueia, a trilha registra `skip` com o motivo, e a frequência aparece na
+estatística. Gate mais lento que o turno é desligado pelo time.
+
+**T3 — Só entra no gate a suíte que já passava; o resto é catraca.** `→ R7`
+Teste que falha no dia da instalação entra num baseline de presença; falha nova
+reprova, falha antiga não. O baseline só encolhe.
+
+**T4 — O número de casos não desce.** `→ R2, R7`
+Catraca de grandeza por arquivo de teste: casos não caem, pulados e focados não
+sobem. `.skip`, `xit`, `.only`, `@pytest.mark.skip` e `t.Skip` contam. Conta por
+padrão textual, sem runner — vale onde não há T1. Afrouxar exige `--force`.
+
+*Por que:* é a regra que torna T1 seguro. Sem ela, gate de teste ensina o agente
+a apagar teste.
+
+**T5 — Cobertura é catraca por arquivo, nunca limite global.** `→ R7, R9`
+Arquivo tocado não perde cobertura; arquivo novo de código tem piso (default
+60%). Em projeto novo o baseline nasce vazio e o piso age como limite — o mesmo
+"um mecanismo, dois regimes" de V10. Percentual global do repositório nunca é
+gate: reprova legado inteiro e premia teste sem asserção.
+
+**T6 — Cobertura de diff é do PR, não do turno.** `→ R9`
+As linhas alteradas na branch precisam de cobertura acima de um limiar (default
+80%), medido no `/ship` e no CI. Execução instrumentada custa cadência de PR.
+
+**T7 — Cobertura normalizada em LCOV; a comparação é do harness.** `→ R12`
+Mesma lógica de V8: o adaptador produz LCOV e o harness compara. Sem isso a
+catraca de cobertura existe numa linguagem e é reescrita na segunda.
+
+**T8 — Teste instável é declarado, não absorvido.** `→ R6`
+Teste relacionado que falha roda de novo uma vez. Falhou e passou: não bloqueia,
+e entra na trilha como instável, com o nome do caso.
+
+**T9 — Conformidade exige teste reprovado de propósito.** `→ R3`
+Um `.skip` plantado reprova T4; um caso plantado que falha reprova T1. Mesma
+regra de V9.
 
 ---
 
@@ -398,6 +449,7 @@ O que cada projeto adotante define. Nenhum destes tem resposta universal.
 | Ritmo da catraca | acordo do time | acordo de sprint |
 | Papéis ativos | onda 1 | definições de subagente |
 | Gatilho de especificação | irreversibilidade e blast radius | `CLAUDE.md` raiz |
+| Limiares de teste | 60s por turno, 60% em arquivo novo, 80% no diff | `.harness/harness.json` |
 
 ---
 
@@ -424,6 +476,11 @@ Verificável, não declarável. Cada item cita o R que serve.
 - [ ] A estatística distingue zero medido de zero desconhecido `V13 → R6`
 - [ ] Nenhum arquivo do harness contém segredo `A5 → R5`
 - [ ] Cada subagente declara o que não repete `G3 → R9`
+- [ ] Caso de teste removido, pulado ou focado reprova; afrouxar exige `--force` `T4 → R2,R7`
+- [ ] **`.skip` plantado reprova** `T9 → R3`
+- [ ] Teste relacionado roda por turno onde o runner sabe relacionar; onde não sabe, a lacuna é dita `T1 → R2`
+- [ ] Teste que falhava na instalação está no baseline, e o baseline encolhe `T3 → R7`
+- [ ] Arquivo tocado não perde cobertura `T5 → R7`
 
 ---
 
@@ -444,6 +501,9 @@ não rastrearem a nenhum R:
 
 ## Histórico
 
+- **2.3** — família T (T1–T9), teste e cobertura, a partir de
+  `docs/propostas/gates-de-teste.md`. Nenhum R novo; `INTENT.md` 1.2 ganha o
+  fracasso nº 10, que T4 existe para impedir.
 - **2.2** — acrescentadas V12 (trilha dos hooks) e V13 (zero medido ≠ zero
   desconhecido), ambas rastreando a R6: o conhecimento que o harness produz ao
   decidir parava de existir no fim da sessão.

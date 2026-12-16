@@ -54,6 +54,8 @@ gerar_contexto() {
       echo "- \`./.harness/gate-size.sh\` — tamanho: arquivo acima de $teto linhas não cresce"
       echo "- \`./.harness/gate-size.sh --tighten\` — baixa o baseline dos que encolheram"
     fi
+    echo "- \`./.harness/gate-tests-count.sh\` — casos de teste não somem, não são pulados nem focados"
+    echo "- \`./.harness/gate-tests-count.sh --tighten\` — trava o novo patamar depois de acrescentar teste"
     # A fase 1 sempre instala o leitor, então esta linha nunca é afirmação falsa.
     echo "- \`./.harness/stats.sh\` — o que o harness barrou, reprovou e congelou"
     [[ -f "$root/ops/investigate.sh" ]] && echo "- \`./ops/investigate.sh\` — investigação read-only"

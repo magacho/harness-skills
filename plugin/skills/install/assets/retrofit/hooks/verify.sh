@@ -69,6 +69,13 @@ if [[ -x "$root/.harness/gate-size.sh" ]]; then
   [[ $rc -eq 1 ]] && fail size "$sz"
 fi
 
+# 2b. Casos de teste, com catraca (T4). Não roda teste: conta caso, pulado e
+# focado. É a trava que impede que um gate de teste ensine a apagar teste.
+if [[ -x "$root/.harness/gate-tests-count.sh" ]]; then
+  tc=$("$root/.harness/gate-tests-count.sh" --scope "$scope" 2>&1); rc=$?
+  [[ $rc -eq 1 ]] && fail tests-count "$tc"
+fi
+
 # 3. Lint e 4. typecheck: só os que já passavam no dia da instalação. Ligar um
 # gate que reprova trabalho legítimo é o modo de fracasso nº 1 do INTENT.
 # Projeto inteiro roda inteiro; o filtro é na saída (V4).

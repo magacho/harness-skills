@@ -50,6 +50,13 @@ número: `src/cobranca/CLAUDE.md — 22 linhas, alvo 15 (+7)`, e a seção que �
 documentação disfarçada de instrução e por isso sai. Vai para *Remover*. Se
 `estado` for `sem-claude-md`, diga isso — não é "contexto enxuto".>
 
+## Testes
+
+<Saída de test-status.sh. Runner declarado, arquivos e casos de teste, razão
+teste/código, cobertura configurada (presença de config, não percentual) e se o
+CI roda a suíte. Cada arquivo com `.skip`/`.only` é um achado em *Corrigir*.
+Diga o que a catraca de testes congelaria na instalação (`catraca_de_testes`).>
+
 ## Fronteiras
 
 <Estado do grafo, ciclos, dimensão do baseline. Se não houver adaptador para a

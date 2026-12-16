@@ -32,6 +32,7 @@ os mesmos).
 | `65-anti-loop` | V5: o gate de turno bloqueia até o teto, libera com aviso em `stderr` e **zera** ao passar ou liberar; é mudo no verde; `cleanup.sh` apaga o rastro só da sessão |
 | `67-hook-silencioso` | V1: `on-edit.sh` sai 0 com stdout e stderr vazios, inclusive com o formatador do projeto falhando |
 | `70-catraca-tamanho` | grandeza: o número não sobe, `--tighten`, `--rename` |
+| `72-catraca-testes` | T4: caso apagado, pulado ou focado reprova; o skip antigo fica congelado; `--tighten` só aperta; arquivo apagado reprova mesmo fora do escopo; a fumaça prova com um `.skip` plantado |
 | `75-telemetria` | a trilha: registra sem falhar, sem vazar e sem falar; e o leitor não confunde zero com ausência de dado |
 | `87-outras-ferramentas` | `AGENTS.md`/`.cursorrules`: o audit nomeia, aplica C4 aos dois e acusa a contradição; a instalação avisa e não toca (ADR 0003) |
 | `80-sem-adaptador` | D4: a lacuna é dita, e a catraca de tamanho continua valendo |

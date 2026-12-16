@@ -98,6 +98,7 @@ mkdir -p "$root/.harness/adapters"
 # não é auditável, e greenfield é onde a trilha nasce completa desde o dia zero.
 for pair in "$here/../assets/gate/boundaries.sh:.harness/gate-boundaries.sh" \
             "$here/../assets/gate/size.sh:.harness/gate-size.sh" \
+            "$here/../assets/gate/tests-count.sh:.harness/gate-tests-count.sh" \
             "$here/../assets/telemetry/log.sh:.harness/log.sh" \
             "$here/../assets/telemetry/stats.sh:.harness/stats.sh" \
             "$here/adapters/node.sh:.harness/adapters/node.sh" \
@@ -130,6 +131,7 @@ for pair in "$here/../assets/gate/boundaries.sh:.harness/gate-boundaries.sh" \
 done
 echo '[]' > "$root/.harness/baseline.json"
 echo '{}' > "$root/.harness/baseline-size.json"
+echo '{}' > "$root/.harness/baseline-tests.json"
 
 # Subagentes: a MESMA fonte do modo A (gen-agents.sh), DEPOIS da renomeação —
 # os módulos são lidos do disco, com o nome do domínio — e ANTES dos comandos,
@@ -156,6 +158,7 @@ fi
 if cmds=$("$here/gen-commands.sh" "$root" --versao "$VERSION" \
       --verificado "pnpm typecheck" --verificado "pnpm lint" \
       --verificado ".harness/gate-boundaries.sh" --verificado ".harness/gate-size.sh" \
+      --verificado ".harness/gate-tests-count.sh" \
       --verificado "pnpm test"); then
   mapfile -t _e < <(jq -r '.escritos[]' <<<"$cmds"); copiados+=("${_e[@]+"${_e[@]}"}")
   mapfile -t _p < <(jq -r '.pulados[]' <<<"$cmds");  pulados+=("${_p[@]+"${_p[@]}"}")
@@ -194,7 +197,8 @@ jq -n --arg v "$VERSION" --arg o "$owner" --arg c "$ceiling" --arg bc "$bcfg" \
     formatter: "npx --no-install prettier --write",
     boundary: { adapter: "node", config: $bc, targets: ["modules"] },
     size: ($sz + {targets: ["modules"]}),
-    gates: { boundaries: true, size: true,
+    tests: {targets: ["."]},
+    gates: { boundaries: true, size: true, tests_count: true,
              lint: "pnpm lint", typecheck: "pnpm typecheck" } }' \
   > "$root/.harness/harness.json"
 
@@ -206,6 +210,7 @@ if [[ -f "$root/.claude/settings.json" ]]; then
   jq --argjson x "$extra" '
     .permissions.allow = ((.permissions.allow // [])
       + ["Bash(./.harness/gate-boundaries.sh:*)","Bash(./.harness/gate-size.sh:*)",
+         "Bash(./.harness/gate-tests-count.sh:*)",
          "Bash(./.harness/stats.sh:*)"] | unique)
     | .permissions.deny = ((.permissions.deny // []) + $x | unique)
     | ._harness = {generated: "'"$VERSION"'"}' \
