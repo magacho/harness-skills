@@ -2,6 +2,7 @@
 # Detecta stack, layout e ferramentas do repositório. Read-only.
 # Saída: JSON em stdout.
 set -uo pipefail
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"   # antes do cd: caminho relativo
 root="${1:-.}"; cd "$root" || exit 1
 
 j() { printf '%s' "$1" | sed 's/"/\\"/g'; }
@@ -42,6 +43,14 @@ pm="unknown"
 bcfg=$(has_any .dependency-cruiser.js .dependency-cruiser.cjs \
                .dependency-cruiser.mjs .dependency-cruiser.json)
 
+# Quantos CLAUDE.md de módulo existem vem da mesma medição que diz o tamanho de
+# cada um (C5): um find próprio aqui podava só node_modules, e o mesmo
+# repositório tinha duas respostas — a de cá contava CLAUDE.md dentro de dist/.
+# Exit 1 (CLAUDE.md acima do alvo) ainda traz o JSON. Exit 3 (medição não rodou)
+# vira null, e o stderr do script passa: null sem motivo seria falha silenciosa.
+cmods=$("$here/context-size-status.sh" . | jq '.modulos // empty' 2>/dev/null)
+[[ -n "$cmods" ]] || { cmods=null; echo "detect-stack: claude_md_module_count NÃO APURADO." >&2; }
+
 # O baseline da catraca é do harness, não da ferramenta (V8 → R7,R12).
 # .dependency-cruiser-known-violations.json é o baseline NATIVO: encontrá-lo não
 # é a catraca instalada, é um achado — catraca delegada ao mecanismo da
@@ -60,6 +69,19 @@ cignorado=false
 if git -c safe.directory='*' rev-parse --is-inside-work-tree >/dev/null 2>&1 \
    && git -c safe.directory='*' check-ignore -q .claude/settings.json 2>/dev/null; then
   cignorado=true
+fi
+
+# Instrução de agente de outra ferramenta é achado NOMEADO, não booleano: o
+# relatório precisa dizer qual arquivo, de qual ferramenta, e se o Claude o lê
+# (ADR 0003). A lista e a classificação moram em outras-ferramentas.sh.
+outras="[]"; tem_outras=false
+if command -v jq >/dev/null 2>&1; then
+  outras=$("$here/outras-ferramentas.sh" . | jq -R -s -c '
+    split("\n") | map(select(length>0) | split("\t")
+      | {arquivo: .[0], ferramenta: .[1], relacao: .[2]})')
+  [[ "$outras" != "[]" ]] && tem_outras=true
+elif [[ -n "$("$here/outras-ferramentas.sh" .)" ]]; then
+  tem_outras=true
 fi
 
 cat <<JSON
@@ -86,10 +108,11 @@ cat <<JSON
     "dono": $how,
     "teto_de_autonomia": $hc,
     "adr_dir": $(has docs/adr),
-    "other_agent_configs": $( { [[ -e .cursorrules || -e AGENTS.md || -e .windsurfrules || -e .github/copilot-instructions.md || -e .cursor/rules ]] && echo true || echo false; } )
+    "other_agent_configs": $tem_outras
   },
+  "instrucoes_de_outras_ferramentas": $outras,
   "ci": $(has .github/workflows),
-  "claude_md_module_count": $(find . -mindepth 2 -name CLAUDE.md -not -path '*/node_modules/*' 2>/dev/null | wc -l | tr -d ' '),
+  "claude_md_module_count": $cmods,
   "agents_md_module_count": $(find . -mindepth 2 -name AGENTS.md -not -path '*/node_modules/*' -not -path './.git/*' 2>/dev/null | wc -l | tr -d ' ')
 }
 JSON

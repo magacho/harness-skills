@@ -37,9 +37,9 @@ if [[ -z "$medidas" ]]; then
 fi
 
 # O número que o plano mostra, e que a catraca vai congelar, é o dos ALVOS — a
-# mesma regra de targets.sh. O da raiz inteira fica ao lado: a diferença é
+# mesma regra de module-targets.sh. O da raiz inteira fica ao lado: a diferença é
 # código que nenhum gate vigia, e isso se diz em voz alta (#12).
-alvos=$("$here/../../install/scripts/targets.sh" "$root" | jq -c '.alvos')
+alvos=$("$here/module-targets.sh" "$root" | jq -c '.alvos')
 
 jq -n --arg m "$medidas" --argjson teto "$teto" --argjson alvos "$alvos" '
   ($m | split("\n") | map(select(length > 0) | split("\t"))

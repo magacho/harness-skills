@@ -5,6 +5,51 @@ confiança.
 
 ## [Não lançado]
 
+### Adicionado — instrução de outra ferramenta vira achado (#11, ADR 0003)
+- `detect-stack.sh` ganha `instrucoes_de_outras_ferramentas`: `AGENTS.md`,
+  `.cursorrules`, `.cursor/rules/*`, `.github/copilot-instructions.md`,
+  `.windsurfrules`, `.clinerules` e `GEMINI.md`, cada um com a relação que tem
+  com o `CLAUDE.md` (`mesmo-arquivo`, `importado`, `substitui-claude-md`,
+  `paralelo`). `other_agent_configs` continua, agora cobrindo todos eles.
+- `check-claims.sh` aplica C4 a esses arquivos e acusa `DIVERGE` quando o
+  gerenciador de pacote citado não bate com o do `CLAUDE.md`. **Mudança de
+  saída:** com mais de uma fonte, cabeçalho `== arquivo` por seção e
+  `divergencias=N` no total; divergência também sai com código 3. Com só o
+  `CLAUDE.md`, a saída é a mesma de antes.
+- `plan-install.sh` traz uma pendência por arquivo; sem `CLAUDE.md`, avisa que
+  criá-lo faz o Claude Code deixar de ler o `AGENTS.md`.
+- Eval `87-outras-ferramentas`.
+
+### Corrigido
+- `check-claims.sh` acusava comando nativo do gerenciador (`npm install`,
+  `yarn add`, `pnpm dlx`...) como script ausente do `package.json`.
+- `USAGE.md` mandava `.cursorrules` e `AGENTS.md` para a lista de *remover* sem
+  lê-los. Agora o audit relata e propõe; nunca remove por existir.
+
+### Adicionado — migração entre versões tem eval (#10)
+- **`evals/fixtures/harness-0.2.9-instalado/`** — harness completo *gerado pela
+  0.2.9 de verdade* (o `gen-config.sh` e o `gen-baseline.sh` daquela versão, sobre
+  uma cópia de `legado-com-ciclos` com um arquivo acima do teto), com dois
+  arquivos gerados editados à mão depois. Até aqui a idempotência só era medida
+  na mesma versão, e o caminho "nosso, versão velha, intocado → reescreve" nunca
+  tinha rodado com marca realmente antiga.
+- **`57-migracao`** — reinstalar por cima atualiza o que é nosso e intocado,
+  preserva o editado, relata cada pulo (D3 → R10), não afrouxa baseline
+  preexistente (V7 → R7) e `/harness:version` acusa a divergência.
+
+### Corrigido
+- **A config de fronteira gerada nunca migrava.** O `.dependency-cruiser.cjs`
+  era pulado só por existir, mesmo levando a nossa marca: o teste de existência
+  não distinguia a config do harness da do projeto, e a gerada por uma versão
+  anterior ficava congelada para sempre. Agora a que tem marca passa por
+  `write_marked` — reescrita se intocada, pulada e relatada se editada. Config
+  sem marca continua sendo do projeto e continua intocada.
+- **Arquivo do projeto que só citava a marca era sobrescrito** (#32). O teste de
+  "é nosso" era a palavra `harness-generated:` em qualquer linha; sem `sha=` o
+  hash registrado vinha vazio, a comparação não barrava, e o arquivo era
+  reescrito. Agora `write_marked` e a config de fronteira exigem a marca inteira
+  (`harness-generated: <versão> sha=<hex>`); o resto é do projeto e é pulado
+  com relato.
 ### Corrigido — comandos em duas cópias divergentes (#14)
 - `/plan`, `/review`, `/stats` e `/ship` passam a vir de **uma fonte só**
   (`assets/commands/`) e de **um instalador só** (`scripts/gen-commands.sh`),
@@ -26,9 +71,127 @@ confiança.
 - Eval `92-comandos`: compara o conjunto instalado nos dois modos e afirma que a
   diferença é só a esperada.
 
+### Corrigido — o modo A não instalava subagente nenhum (#4)
+- O `architect` passa a ser instalado **nos dois modos**, de uma fonte só
+  (`assets/agents/architect.md`) e de um instalador só (`scripts/gen-agents.sh`),
+  chamado antes do `gen-commands.sh` — por isso o `/review` do legado agora
+  delega a ele. O template não tem mais cópia própria do agente.
+- A fronteira que o agente audita é a do repositório real (`C6, P7 → R7`): os
+  módulos vêm do plano no modo A e do disco, já renomeados, no modo B. Saíram
+  `modules/data`, `api/contracts` e `.dependency-cruiser.js` do texto; o destino
+  `REGRA` aponta para a config de fronteira que existe, ou diz que não há uma.
+- Read-only por permissão (`G2 → R5`): `tools: Read, Grep, Glob` — o `Bash` saiu,
+  e o `model: opus` também: o custo é escolha do projeto, não do harness.
+  Declara o que não repete (`G3 → R9`): gate de fronteira, gate de tamanho e a
+  parte do `/review`. Nunca emenda `CLAUDE.md`, `.claude/**` nem `.harness/**`
+  (`G6 → R6`).
+- Marca `harness-generated` com hash, como hooks e gates (`D3 → R10`): agente
+  nosso e intocado é atualizado na reinstalação; editado à mão é preservado. O
+  plano (`plan-install.sh`) lista o agente entre os arquivos da fase 1.
+- `check-claims.sh` verifica "subagente `x`" no `CLAUDE.md` e em
+  `.claude/commands/*.md`: agente citado sem `.claude/agents/x.md` conta como
+  instrução falsa (`C4 → R1`). Os embutidos do Claude Code não contam.
+- Eval `93-agentes`; `validate.sh` reprova cópia do agente no template, agente
+  com ferramenta de escrita, vocabulário de template no asset e instalador que
+  escreva comando antes de agente.
+
+### Adicionado — C5 medido no repositório alvo
+- **`audit/scripts/context-size-status.sh`** — mede as linhas de cada `CLAUDE.md`
+  (raiz ~60, módulo ~15; `.claude/CLAUDE.md` conta como raiz) e sai 1 listando
+  arquivo, linhas, alvo e excesso de cada um que passou. Era leitura do modelo:
+  `detect-stack.sh` só contava quantos `CLAUDE.md` de módulo existiam. A
+  varredura é a do gate de tamanho (`gate-size.sh --measure --ext md`), não um
+  terceiro `find` — um `CLAUDE.md` em `dist/` não é contexto do agente.
+- O relatório do audit ganhou a seção *Tamanho do contexto (C5)*: o excesso é
+  achado com arquivo e número, e vai para *Remover*.
+
+### Corrigido — contagem de CLAUDE.md de módulo
+- `detect-stack.sh → claude_md_module_count` contava `CLAUDE.md` dentro de
+  `dist/`, `build/`, `.next/`… — o `find` próprio só podava `node_modules`. Agora
+  vem da mesma medição.
+- Quando essa medição não roda (gate ausente, exit 3), o campo sai `null` **e** o
+  `detect-stack.sh` escreve `NÃO APURADO` no stderr, deixando passar a mensagem
+  do `context-size-status.sh`. Antes o `null` chegava sem motivo nenhum.
+
+### Corrigido — o anti-loop desligava o gate (#6)
+- **O anti-loop desligava o gate pelo resto da sessão.** `verify.sh` zerava o
+  contador só no caminho verde, e a liberação sai antes dos gates — então,
+  depois da primeira liberação, o verde nunca mais era alcançado e toda tarefa
+  seguinte da sessão passava sem gate, com o mesmo aviso. A liberação agora zera
+  o contador. Achado pelo eval novo, que reprova 8 vezes contra o hook anterior.
+
+### Adicionado — evals de V5 e V1 (#6)
+- **`65-anti-loop`** — V5: bloqueia até o teto, libera com aviso em `stderr`,
+  zera ao passar e ao liberar, teto lido do `harness.json`, sessões não dividem
+  contador; o gate de turno é mudo no verde e no escopo vazio; `cleanup.sh`
+  apaga contador, escopo e rastro (inclusive shard de subagente) só da sessão.
+- **`67-hook-silencioso`** — V1: `on-edit.sh` sai 0 com stdout e stderr vazios,
+  inclusive com formatador que grita nos dois canais e sai 7, formatador
+  inexistente, entrada sem `file_path`, stdin que não é JSON e sem
+  `harness.json`; `async:true` no `settings.json` instalado.
+- Fecha a lacuna §6.4 do `CONFORMIDADE.md`.
+
+Instalar tinha porta de entrada e nenhuma de saída. `HARNESS.md` §1 diz que o
+harness pode ser "instalado, revisado ou **removido**", e remover era texto em
+relatório. Para um produto que escreve em repositório alheio, isso é lacuna de
+adoção: quem hesita em instalar hesita porque não sabe como sair.
+
+### Adicionado — `harness:remove`
+- **`scripts/remove.sh <repo>`** mostra o manifesto, read-only; com `--apply`,
+  remove. A decisão é a marca de versão que a instalação já escrevia: marca com
+  hash que bate sai; marca com hash divergente fica e é relatada (D3 → R10);
+  sem marca, nunca é tocado. Só olha a fronteira de §1 — `CLAUDE.md`,
+  `.claude/**`, `.harness/**` e a config de fronteira registrada —, então
+  código-fonte com a nossa marca continua intocado.
+- **`.claude/settings.json` volta byte a byte** quando o projeto não o editou
+  depois da instalação, e é **podado** quando editou: sai `_harness`, sai o
+  registro dos hooks que saem, sai o `allow` e o `deny` que acrescentamos — e
+  fica tudo o que o projeto escreveu, inclusive depois. Hook editado à mão fica
+  no disco **e registrado**: desregistrá-lo desligaria a regra do time.
+- Arquivo que fica e cita `.harness/` é apontado como instrução falsa (C4).
+- Eval `97-remocao`: instala, remove, e compara a árvore com o fixture byte a
+  byte, menos o `CLAUDE.md` editado à mão, que sobrevive.
+
+### Mudado — a instalação passa a deixar o caminho de volta
+- **A fase 1 guarda o `settings.json` original** em
+  `.harness/settings.antes.json` (ou `.ausente`) na primeira instalação, e o que
+  ela mescla em `.harness/settings.harness.json`. O merge ordena e reformata o
+  arquivo; sem o original, desfazer não teria como ser byte a byte. Instalação
+  anterior a este registro é removida por poda, e as negações que talvez sejam
+  nossas **ficam** e vão para o relatório: apagá-las poderia afrouxar uma trava
+  do projeto (A7 → R5).
+- **`/plan`, `/review`, `/stats` e `/ship` saem com marca**, como comentário
+  YAML logo depois do `---` do frontmatter, posta pelo `gen-commands.sh` (a
+  fonte única do #14), nos dois modos. Sem ela não havia como distinguir o
+  comando que instalamos do que o projeto escreveu.
+- **`/ship` deixou de sobrescrever o do projeto.** Era reescrito em toda
+  instalação, sem marca, por cima do que existisse. Agora segue D3 como o resto;
+  o `ship.md` sem marca idêntico ao que a 0.3.0 gerava (fora a lista de gates do
+  passo 1) é reconhecido como legado e regerado; editado em qualquer outra
+  linha, fica.
+
+### Corrigido — monorepo com metade fora do gate (#9)
+- **Monorepo ficava com metade fora do gate.** `plan-install.sh` e
+  `boundary-status.sh` paravam no primeiro diretório-pai que casava: com
+  `packages/` e `apps/`, só `packages/` entrava em `boundary.targets`,
+  `size.targets` e no contexto, e o gate reportava verde sobre o que olhou.
+  Agora entram **todos** os pais com código, e um `CLAUDE.md` por pacote.
+  Muda o plano de quem tem mais de um pai, mesmo sem ser monorepo (`src/` com
+  `modules/`, `libs/` com `services/`): os alvos passam a incluir todos. Uma
+  reinstalação nesses repositórios amplia `boundary.targets` e `size.targets`.
+
+### Adicionado — detecção única de alvos (#9)
+- **`audit/scripts/module-targets.sh`** — detecção única de módulos e alvos,
+  chamada pelo plano e pelo audit em vez de dois laços que divergiam.
+- **Pendência `D4 → R10` de workspace sem links**: repositório com
+  `workspaces` (ou `pnpm-workspace.yaml`) e sem os links em `node_modules/` tem import por
+  nome de pacote fora do grafo. O plano diz isso; o audit avisa
+  `WORKSPACES_SEM_LINKS` e trata a contagem como piso.
+- **`42-monorepo`** e o fixture `monorepo-ts/` — formato 2 do `PLAN.md` §7.
+
 ### Corrigido — contato com repositório de terceiro (#12)
 Seis repositórios open-source (excalidraw, hono, trpc, zod, flask, cobra);
-relatório em `docs/validacao/terceiros-2026-12.md`, evals em `87-terceiros`.
+relatório em `docs/validacao/terceiros-2026-12.md`, evals em `88-terceiros`.
 - **`gen-config.sh` fase 3 escrevia afirmação falsa** no `CLAUDE.md` de módulo
   de monorepo: pacote do workspace importado pelo nome não resolve sem
   `node_modules`, e o módulo saía como "não importa nenhum outro módulo". O
@@ -38,7 +201,7 @@ relatório em `docs/validacao/terceiros-2026-12.md`, evals em `87-terceiros`.
   acusar `pnpm install`, binário de dependência e `--filter`; e conta à parte,
   como `NAO_VERIFICADA`, o que não sabe conferir — antes isso era silêncio ou
   `SEM_AFIRMACOES`.
-- **Alvos numa regra só** (`install/scripts/targets.sh`): audit e plano davam
+- **Alvos numa regra só** (`audit/scripts/module-targets.sh`, de #29, agora usado também pelo `size-status`): audit e plano davam
   números diferentes de god file para o mesmo repositório.
 
 ### Adicionado

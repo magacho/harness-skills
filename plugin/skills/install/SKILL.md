@@ -105,6 +105,12 @@ Quatro coisas para conferir na saída e relatar:
 - **`pendencias`** — leia em voz alta, uma por uma. Ausência declarada é
   requisito (D4 → R10), não rodapé.
 
+A fase 1 guarda também o que o `harness:remove` precisa para desfazê-la:
+`.harness/settings.antes.json` (o `settings.json` de antes da **primeira**
+instalação, nunca reescrito) e `.harness/settings.harness.json` (o que foi
+mesclado). Não apague nenhum dos dois: sem eles a remoção só consegue podar, e
+deixa para trás as negações que não sabe de quem são.
+
 Aceite da fase: o gate roda, passa hoje, e reprova violação plantada.
 
 ### Fase 2 — a catraca
@@ -149,6 +155,12 @@ grafo real (C6, P7 → R7).
   deixa a proposta em `.harness/CLAUDE.md.proposto`. **Faça o merge com a pessoa,
   item a item** — e comece pelas afirmações falsas que o audit encontrou, que são
   o achado mais barato de corrigir e o mais caro de deixar (C4 → R1).
+- **Instrução de outra ferramenta** (`AGENTS.md`, `.cursorrules`, ...) não é
+  tocada pelos scripts — nem convertida, nem importada, nem apagada (ADR 0003).
+  O plano traz uma pendência por arquivo; leia-a com a pessoa **antes** do ok.
+  Quando o `AGENTS.md` é hoje o que o Claude lê (não havia `CLAUDE.md`), criar o
+  `CLAUDE.md` o tira de cena: ofereça acrescentar `@AGENTS.md` ao `CLAUDE.md`
+  gerado, e só faça com o sim dela.
 - Complete a linha "o que este módulo faz" de cada módulo. O gerador não sabe;
   você, depois de ler o código, sabe.
 
@@ -164,16 +176,15 @@ fronteira e um arquivo de `teto + 1` linhas contra o de tamanho; reporta por gat
 e só sai 3 quando nenhum dos dois pôde ser provado. Se o teste falhar, não
 reporte a instalação como concluída — investigue primeiro.
 
-Diga ao entregar o que **não** foi instalado, em vez de deixar como omissão — e a
-conta é diferente nos dois modos:
+Diga ao entregar o que **não** foi instalado, em vez de deixar como omissão. A
+conta é a mesma nos dois modos: `gen-agents.sh` instala `.claude/agents/architect.md`
+(no modo A pelo `gen-config.sh`, no B pelo `scaffold.sh`), com os módulos que o
+repositório tem de fato, e o `/review` delega a ele. Da onda 1 da fase 4 falta o
+**revisor de mudança**, que é trabalho manual.
 
-- **modo A:** a fase 4 do `PLAN.md` inteira. Nem o revisor de mudança nem o
-  arquiteto são instalados; os dois são trabalho manual.
-- **modo B:** o template traz `.claude/agents/architect.md` e o scaffold o copia,
-  então o repositório já sai com o arquiteto. Falta o **revisor de mudança**.
-
-Não diga "o roster não é instalado" no modo B: é falso, e o usuário deixa de
-revisar um subagente que está no repositório dele.
+Não diga "o roster não é instalado": é falso nos dois modos, e o usuário deixa de
+revisar um subagente que está no repositório dele. Se o `.claude/agents/architect.md`
+já existia, ele foi **pulado** (o agente do projeto manda) — diga isso também.
 
 ---
 

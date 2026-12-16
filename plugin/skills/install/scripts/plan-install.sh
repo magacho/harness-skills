@@ -73,12 +73,16 @@ if [[ "$merece" == true ]]; then
 fi
 
 # ------------------------------------------------------------- módulos
-# C6/P7 → R7: os nomes vêm do projeto. Nunca renomeamos para domain/data, nunca
-# comparamos com o template.
-# A regra mora em targets.sh: o audit mede com a mesma (#12).
-tj=$("$here/targets.sh" "$root") || exit 1
-mapfile -t modulos < <(jq -r '.modulos[]' <<<"$tj")
-mapfile -t alvos < <(jq -r '.alvos[]' <<<"$tj")
+# Módulos e alvos vêm do harness:audit, como a detecção de stack: o audit e o
+# plano tinham cada um o seu laço, e os dois paravam no primeiro diretório-pai
+# que casava — num monorepo com packages/ e apps/, apps/ ficava fora de tudo.
+MODTARGETS="$here/../../audit/scripts/module-targets.sh"
+[[ -x "$MODTARGETS" ]] || { echo "plan-install: $MODTARGETS ausente — a detecção é do harness:audit." >&2; exit 1; }
+modjson=$("$MODTARGETS" "$root") || { echo "plan-install: module-targets falhou." >&2; exit 1; }
+mapfile -t modulos < <(jq -r '.modulos[]' <<<"$modjson")
+mapfile -t alvos < <(jq -r '.alvos[]' <<<"$modjson")
+ws_decl=$(jq -r '.workspaces.declarados' <<<"$modjson")
+ws_ok=$(jq -r '.workspaces.resolvidos' <<<"$modjson")
 [[ ${#alvos[@]} -eq 0 && $modo == retrofit ]] && alvos+=(".")
 
 # ------------------------------------------------------ gates que passam hoje
@@ -158,7 +162,8 @@ if [[ $modo == scaffold ]]; then
   add ".harness/harness.json" scaffold
 else
   for f in .claude/hooks/on-edit.sh .claude/hooks/verify.sh .claude/hooks/guard-prod.sh \
-           .claude/hooks/cleanup.sh .claude/commands/plan.md .claude/commands/review.md \
+           .claude/hooks/cleanup.sh .claude/agents/architect.md \
+           .claude/commands/plan.md .claude/commands/review.md \
            .claude/commands/ship.md .claude/settings.json .harness/harness.json \
            .harness/gate-boundaries.sh .harness/gate-size.sh; do add "$f" 1; done
   [[ $adapter != null ]] && { add ".harness/adapters/node.sh" 1; add "$bcfg" 1; }
@@ -171,12 +176,26 @@ fi
 # ------------------------------------------------------------ pendências
 pend=()
 [[ -f "$root/ops/investigate.sh" ]] || pend+=("A3 → R5: não há script de investigação read-only. O harness instala sem ele; escreva um para a sua stack e o gate de conformidade fecha.")
+# Sem os links de workspace, import por nome de pacote não vira aresta: ciclo que
+# passa por ele não aparece no baseline nem no gate. Instalar dependências é
+# escrita que o plano não faz por conta própria — então diz em voz alta.
+[[ $adapter != null && $ws_decl == true && $ws_ok == false ]] && pend+=("D4 → R10: o repositório declara workspaces, mas faltam os links dos pacotes em node_modules/ (sem install, ou install parcial). Import por nome de pacote (@escopo/pacote) fica sem resolver: a aresta some do grafo, e ciclo que passa por ela não entra no baseline nem é barrado pelo gate. Rode a instalação de dependências do workspace antes da fase 2 e o grafo fica completo.")
 [[ $adapter == null ]] && pend+=("D4 → R10: $adapter_reason. Todo o resto instala; o gate de fronteira NÃO fica disponível. A catraca de TAMANHO não depende de adaptador e fica ativa mesmo assim.")
 [[ $n_grandes -gt 0 ]] && pend+=("V10 → R4: $n_grandes arquivo(s) já passam de $SIZE_TETO linhas (o maior: $maior_arq, $maior_n). Entram no baseline e param de crescer; reduzi-los é trabalho à parte, nunca requisito da instalação.")
 [[ "$lint_st" == vermelho ]] && pend+=("lint reprova hoje ($lint_cmd). Fica FORA do gate de turno — ligá-lo reprovaria trabalho legítimo. Verde o lint e ligue depois.")
 [[ "$tc_st" == vermelho ]] && pend+=("typecheck reprova hoje ($tc_cmd). Fica FORA do gate de turno pelo mesmo motivo.")
 [[ "$lint_st" == escreve ]] && pend+=("o script 'lint' corrige em disco (--fix/--write). Não entra no gate em lote (V6 → R2).")
 [[ "$tc_st" == escreve ]] && pend+=("o script 'typecheck' escreve em disco. Não entra no gate em lote (V6 → R2).")
+# Instrução de outra ferramenta (ADR 0003): a instalação não converte, não
+# importa e não apaga. Diz em voz alta o que a escrita do CLAUDE.md muda.
+while IFS=$'\t' read -r of_arq of_ferr of_rel; do
+  case "$of_rel" in
+    substitui-claude-md)
+      pend+=("ADR 0003: $of_arq é hoje o que o Claude Code lê, porque não há CLAUDE.md. A fase 3 cria um CLAUDE.md e o $of_arq DEIXA DE SER LIDO pelo Claude — o comportamento muda sem nenhum aviso no repositório. Antes de confirmar, decida com a pessoa: o CLAUDE.md gerado importa @$of_arq, ou o conteúdo é reconciliado à mão. O $of_arq não é tocado.") ;;
+    paralelo)
+      pend+=("ADR 0003: $of_arq ($of_ferr) é instrução paralela — outra ferramenta lê, o Claude não. A instalação não o toca. Contradição entre ele e o CLAUDE.md faz o mesmo código obedecer a duas regras: o audit mostra onde, e consolidar é decisão da pessoa.") ;;
+  esac
+done < <(jq -r '.instrucoes_de_outras_ferramentas[]? | [.arquivo, .ferramenta, .relacao] | @tsv' <<<"$stackjson")
 
 # D1 → R8: o harness vive no repositório para que quem clona receba o mesmo
 # comportamento. Com .claude/ no .gitignore, hooks e permissões ficam só na

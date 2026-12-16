@@ -47,7 +47,9 @@ write_marked() {  # write_marked <caminho-relativo> <abre-comentario> [fecha]
   local rel="$1" ab="$2" fe="${3:-}" dest="$root/$1" body sha marca first rest
   body="$(cat)"
   if [[ -e "$dest" ]]; then
-    if ! grep -q 'harness-generated:' "$dest"; then
+    # A marca inteira (versão + sha), não a palavra solta: arquivo do projeto que
+    # só CITE "harness-generated:" não tem sha para comparar e seria reescrito.
+    if ! grep -qE 'harness-generated: [^ ]+ sha=[0-9a-f]+' "$dest"; then
       pulados+=("$rel — existe e não é nosso; nunca sobrescrevemos edição manual")
       return 0
     fi
@@ -143,6 +145,19 @@ if [[ "$fase" == 1 ]]; then
       telemetria+=("$enxerto")
     fi
   done
+  # Subagentes ANTES dos comandos: o /review delega ao `architect` só se ele
+  # estiver no disco (#4). A fronteira que o agente audita vem do plano — os
+  # módulos que ESTE repositório tem —, nunca do vocabulário do template (C6 → R7).
+  agentes=()
+  for m in "${modulos[@]+"${modulos[@]}"}"; do agentes+=(--modulo "$m"); done
+  [[ -n "$adapter" ]] && agentes+=(--gate "./.harness/gate-boundaries.sh" --config "$bcfg")
+  if ags=$("$here/gen-agents.sh" "$root" "${agentes[@]+"${agentes[@]}"}"); then
+    mapfile -t _e < <(jq -r '.escritos[]' <<<"$ags"); escritos+=("${_e[@]+"${_e[@]}"}")
+    mapfile -t _p < <(jq -r '.pulados[]' <<<"$ags");  pulados+=("${_p[@]+"${_p[@]}"}")
+  else
+    pulados+=(".claude/agents/ — gen-agents.sh falhou; subagentes NÃO instalados")
+  fi
+
   # Comandos: uma fonte só para os dois modos (gen-commands.sh). /ship só cita
   # comando que EXISTE — C4 → R1 aplicada onde a instrução falsa nasceria: um
   # comando inventado aqui é obedecido com confiança.
@@ -151,7 +166,7 @@ if [[ "$fase" == 1 ]]; then
   [[ -n "$lint_cmd" ]] && verificados+=(--verificado "$lint_cmd")
   [[ -n "$adapter" ]] && verificados+=(--verificado ".harness/gate-boundaries.sh")
   [[ -n "$size_cfg" ]] && verificados+=(--verificado ".harness/gate-size.sh")
-  if cmds=$("$here/gen-commands.sh" "$root" "${verificados[@]+"${verificados[@]}"}"); then
+  if cmds=$("$here/gen-commands.sh" "$root" --versao "$VERSION" "${verificados[@]+"${verificados[@]}"}"); then
     mapfile -t _e < <(jq -r '.escritos[]' <<<"$cmds"); escritos+=("${_e[@]+"${_e[@]}"}")
     mapfile -t _p < <(jq -r '.pulados[]' <<<"$cmds");  pulados+=("${_p[@]+"${_p[@]}"}")
   else
@@ -183,7 +198,14 @@ if [[ "$fase" == 1 ]]; then
   copy_marked "$here/../assets/gate/size.sh" ".harness/gate-size.sh" "#"
   if [[ -n "$adapter" ]]; then
     copy_marked "$here/adapters/$adapter.sh" ".harness/adapters/$adapter.sh" "#"
-    if [[ ! -e "$root/$bcfg" ]]; then
+    # Config com a nossa marca é nossa: passa por write_marked, que reescreve se
+    # está intocada e pula (relatando) se foi editada. Sem isso, a config gerada
+    # por uma versão anterior ficava congelada para sempre — o teste do "já
+    # existe" não distinguia a nossa da do projeto (#10).
+    # A marca inteira (versão + sha), não a palavra solta: uma config do projeto
+    # que só CITE "harness-generated:" num comentário não tem sha, e write_marked
+    # a reescreveria por falta de hash para comparar.
+    if [[ ! -e "$root/$bcfg" ]] || grep -qE 'harness-generated: [^ ]+ sha=[0-9a-f]+' "$root/$bcfg"; then
       local_cfg=$("$here/adapters/$adapter.sh" generate-config "$root" "$(IFS=,; echo "${targets[*]}")" \
         | grep -v 'harness-generated:')
       write_marked "$bcfg" "//" <<<"$local_cfg"
@@ -265,6 +287,27 @@ if [[ "$fase" == 1 ]]; then
   # tinha escrito à mão, e ainda contava o arquivo como escrito e saía 0.
   set_json="$root/.claude/settings.json"
   mkdir -p "$root/.claude"
+
+  # Para o harness:remove: o settings.json de antes da PRIMEIRA instalação (o
+  # merge reordena e reformata; sem o original não há volta byte a byte) e o que
+  # o harness mescla (sem isso, podar uma negação arrisca a do projeto, A7).
+  mkdir -p "$root/.harness"
+  if [[ ! -e "$root/.harness/settings.antes.json" && ! -e "$root/.harness/settings.antes.ausente" ]]; then
+    if [[ ! -e "$set_json" ]]; then
+      : > "$root/.harness/settings.antes.ausente"
+    elif ! jq -e 'has("_harness")' "$set_json" >/dev/null 2>&1; then
+      cp -p "$set_json" "$root/.harness/settings.antes.json"
+    fi
+  fi
+  # Acumula: o teto pode mudar entre instalações, e a negação de um teto antigo
+  # continua sendo nossa.
+  har="$root/.harness/settings.harness.json"; har_o=/dev/null
+  [[ -f "$har" ]] && har_o="$har"
+  if jq -n --slurpfile o "$har_o" --argjson n "$novo_settings" '$n
+       | .permissions.allow = ((($o[0].permissions.allow // []) + .permissions.allow) | unique)
+       | .permissions.deny  = ((($o[0].permissions.deny  // []) + .permissions.deny)  | unique)' \
+       > "$har.tmp" 2>/dev/null; then mv "$har.tmp" "$har"
+  else rm -f "$har.tmp"; printf '%s\n' "$novo_settings" > "$har"; fi
   guardar_proposta() { printf '%s\n' "$novo_settings" > "$root/.harness/settings.proposto.json"; }
 
   if [[ -f "$set_json" ]]; then
@@ -320,135 +363,11 @@ fi
 # ===========================================================================
 # FASE 3 — contexto: raiz enxuta + um CLAUDE.md por módulo EXISTENTE
 # ===========================================================================
+# Mora em ./gen-context.sh: descrever o contexto é outra responsabilidade que
+# instalar a maquinaria. A porta continua sendo `gen-config.sh --fase 3`.
 if [[ "$fase" == 3 ]]; then
-  nome=$(basename "$root")
-  stack=$(jq -r '.repo.stack' "$plan")
-
-  # Grafo real, para descrever o que cada módulo HOJE importa. Descritivo,
-  # nunca prescritivo (P7/C6 → R7): não comparamos com template nenhum.
-  graph="{}"; graph_ok=0
-  # Pacote de workspace importado pelo NOME (`@acme/core`) só resolve para o
-  # diretório depois de instalar dependências, e às vezes nem assim (condição de
-  # export própria). Sem resolver, a ferramenta registra o especificador cru e o
-  # módulo saía descrito como "não importa nenhum outro módulo" — afirmação
-  # falsa escrita pelo próprio instalador, vista num monorepo pnpm real (#12).
-  # O nome de cada módulo vem do package.json dele; casa por nome ou nome/sub.
-  ws="{}"
-  for m in ${modulos[@]+"${modulos[@]}"}; do
-    n=$(jq -r '.name // empty' "$root/$m/package.json" 2>/dev/null) || n=""
-    [[ -n "$n" ]] && ws=$(jq --arg n "$n" --arg m "$m" '. + {($n): $m}' <<<"$ws")
-  done
-  if [[ -n "$adapter" && -f "$root/$bcfg" && ${#targets[@]} -gt 0 ]]; then
-    raw=$("$root/.harness/adapters/$adapter.sh" run "$root" "$bcfg" "${targets[@]}" 2>/dev/null) \
-      && graph=$(jq --argjson ws "$ws" --argjson mods "$(printf '%s\n' "${modulos[@]+"${modulos[@]}"}" | jq -R . | jq -s 'map(select(length>0))')" '
-        def owner($p): ($mods | map(select(. as $mod | $p | startswith($mod + "/"))) | first // null);
-        def wsowner($s): ($ws | to_entries | map(select(. as $e | $s == $e.key or ($s | startswith($e.key + "/")))) | first | .value // null);
-        [ .modules[]? | . as $m | ($m.dependencies // [])[]
-          | { de: owner($m.source), para: (owner(.resolved) // wsowner(.module)) } ]
-        | map(select(.de != null and .para != null and .de != .para))
-        | group_by(.de) | map({key: .[0].de, value: (map(.para) | unique)}) | from_entries' <<<"$raw" 2>/dev/null) \
-      && graph_ok=1 || graph="{}"
-  fi
-
-  {
-    echo "# $nome"
-    echo
-    echo "$stack. Instalado por harness:install $VERSION — teto de autonomia:"
-    echo "\`$ceiling\`, dono: $owner (\`.harness/harness.json\`)."
-    echo
-    echo "## Comandos"
-    # C4 → R1: só entra comando que foi EXECUTADO e passou na hora da instalação.
-    [[ -n "$tc_cmd" ]]   && echo "- \`$tc_cmd\` — zero erro"
-    [[ -n "$lint_cmd" ]] && echo "- \`$lint_cmd\`"
-    if [[ -n "$adapter" ]]; then
-      echo "- \`./.harness/gate-boundaries.sh\` — fronteiras, falha só no que é novo"
-      echo "- \`./.harness/gate-boundaries.sh --tighten\` — remove do baseline o já resolvido"
-    fi
-    if [[ -n "$size_cfg" ]]; then
-      teto=$(jq -r '.ceiling' <<<"$size_cfg")
-      echo "- \`./.harness/gate-size.sh\` — tamanho: arquivo acima de $teto linhas não cresce"
-      echo "- \`./.harness/gate-size.sh --tighten\` — baixa o baseline dos que encolheram"
-    fi
-    # A fase 1 sempre instala o leitor, então esta linha nunca é afirmação falsa.
-    echo "- \`./.harness/stats.sh\` — o que o harness barrou, reprovou e congelou"
-    [[ -f "$root/ops/investigate.sh" ]] && echo "- \`./ops/investigate.sh\` — investigação read-only"
-    echo
-    if [[ ${#modulos[@]} -gt 0 ]]; then
-      echo "## Módulos"
-      echo
-      for m in "${modulos[@]}"; do echo "- \`$m\`"; done
-      echo
-      echo "Cada um tem seu \`CLAUDE.md\`. Leia o do módulo antes de editar dentro dele."
-      echo
-    fi
-    echo "## Nunca"
-    echo "- Escrever em produção. Prod é read-only para você: investigar sim, alterar não"
-    echo "- Commitar \`.env*\` ou qualquer credencial"
-    echo "- Editar migration já aplicada — criar nova"
-    if [[ -n "$adapter" ]]; then
-      echo "- Adicionar violação ao baseline para o gate passar. O baseline só encolhe"
-      echo "- Import novo entre módulos sem ADR em \`docs/adr/\`"
-    fi
-    if [[ -n "$size_cfg" ]]; then
-      echo "- Fazer crescer arquivo que já está acima do teto de tamanho. Se a"
-      echo "  mudança cabe lá, ela cabe num arquivo novo com responsabilidade própria"
-      echo "- Partir arquivo em \`-parte2\` para passar no gate: satisfaz o número e"
-      echo "  piora o código. Parta por responsabilidade ou não parta"
-    fi
-    echo
-    echo "## Antes de começar"
-    echo "Quando a tarefa for irreversível ou de blast radius largo — migration,"
-    echo "mudança de contrato, dado em produção — pergunte antes de escrever."
-    echo "Perguntas em lote, com um default proposto para cada uma. Entregue as"
-    echo "premissas assumidas e o critério de aceitação por escrito. Tarefa"
-    echo "pequena e reversível não merece pergunta alguma."
-    echo
-    echo "## Ao terminar uma tarefa"
-    echo "Um hook roda os gates sobre os arquivos desta sessão. Se reportar erro,"
-    echo "corrija antes de dizer que terminou — não é opcional, e não é sobre"
-    echo "trabalho de outra pessoa."
-  } > "$root/.harness/.claude-md.tmp"
-  antes=${#pulados[@]}
-  write_marked "CLAUDE.md" "<!--" "-->" < "$root/.harness/.claude-md.tmp"
-  if [[ ${#pulados[@]} -gt $antes ]]; then
-    # D3 manda não sobrescrever. Mas o CLAUDE.md que já existe é justamente
-    # onde mora a instrução falsa: deixamos a proposta ao lado, para merge
-    # humano, em vez de engolir o achado.
-    mv "$root/.harness/.claude-md.tmp" "$root/.harness/CLAUDE.md.proposto"
-    escritos+=(".harness/CLAUDE.md.proposto — o CLAUDE.md atual não é nosso; compare e faça o merge à mão")
-  fi
-  rm -f "$root/.harness/.claude-md.tmp"
-
-  for m in "${modulos[@]}"; do
-    deps=$(jq -r --arg m "$m" '.[$m] // [] | map("`" + . + "`") | join(", ")' <<<"$graph")
-    {
-      echo "# $m"
-      echo
-      echo "<!-- uma linha: o que este módulo faz. Preencha — o gerador não sabe. -->"
-      echo
-      echo "- Possui: \`$m/**\`"
-      if [[ -n "$adapter" && $graph_ok -eq 1 ]]; then
-        if [[ -n "$deps" ]]; then
-          echo "- Hoje importa: $deps — descrito do grafo real, não prescrito"
-        else
-          echo "- Hoje importa: nenhum outro módulo deste repositório"
-        fi
-        echo "- Nunca importa: ciclo (a única direção proibida hoje). Import novo"
-        echo "  para fora da lista acima é mudança de fronteira: ADR em \`docs/adr/\`"
-      elif [[ -n "$adapter" ]]; then
-        # O grafo não pôde ser lido nesta geração. Escrever "não importa nada"
-        # seria afirmação falsa — e instrução falsa é pior que ausente (C4).
-        echo "- Hoje importa: NÃO APURADO — o gate de fronteira não conseguiu ler"
-        echo "  o grafo nesta geração. Rode \`./.harness/gate-boundaries.sh\` e regere"
-        echo "- Nunca importa: ciclo (a única direção proibida hoje)"
-      else
-        echo "- Hoje importa: não apurado — esta stack não tem adaptador de fronteira"
-        echo "- Nunca importa: nenhuma regra de direção é verificável aqui ainda"
-      fi
-    } > "$root/.harness/.claude-md.tmp"
-    write_marked "$m/CLAUDE.md" "<!--" "-->" < "$root/.harness/.claude-md.tmp"
-    rm -f "$root/.harness/.claude-md.tmp"
-  done
+  source "$here/gen-context.sh"
+  gerar_contexto
 fi
 
 # --- relatório -------------------------------------------------------------

@@ -20,16 +20,21 @@ if [[ ! -f "$root/package.json" ]]; then
 fi
 [[ -x "$adapter" ]] || { echo "ADAPTADOR_AUSENTE: $adapter" >&2; exit 3; }
 
-# Alvos reais do repositório, na mesma ordem que plan-install.sh usa. Assumir
+# Alvos reais do repositório, pelo mesmo script que plan-install.sh usa. Assumir
 # "src modules" media o diretório errado e ainda assim saía 0: o grafo não era
-# cruzado e a dimensão do baseline voltava vazia — verde sem ter medido.
-# A regra é a de targets.sh, a mesma do plano (#12): aqui escolhia o primeiro
-# diretório que existisse, vazio ou não, e o plano o primeiro com código.
-mapfile -t alvos < <("$here/../../install/scripts/targets.sh" "$root" | jq -r '.alvos[]')
+# cruzado e a dimensão do baseline voltava vazia — verde sem ter medido. E parar
+# no primeiro diretório-pai que casava media só packages/ num monorepo que
+# também tem apps/.
+modjson=$("$here/module-targets.sh" "$root") || { echo "NAO_MEDIDO: module-targets falhou." >&2; exit 3; }
+mapfile -t alvos < <(jq -r '.alvos[]' <<<"$modjson")
 if [[ ${#alvos[@]} -eq 0 ]]; then
   echo "SEM_ALVO: nenhum diretório de código reconhecido (modules, packages, apps, libs, services, src)." >&2
   echo "Isto NÃO é verde: o grafo não foi medido." >&2
   exit 3
+fi
+if jq -e '.workspaces.declarados and (.workspaces.resolvidos | not)' <<<"$modjson" >/dev/null; then
+  echo "WORKSPACES_SEM_LINKS: há workspaces declarados e faltam os links dos pacotes em node_modules/." >&2
+  echo "Import por nome de pacote fica sem resolver: a contagem abaixo é um piso, não o total." >&2
 fi
 
 # Config do projeto manda. Sem ela, uma mínima e descartável só para dimensionar
@@ -64,22 +69,19 @@ fi
 
 viol=$("$adapter" normalize <<<"$bruto") || { echo "NAO_MEDIDO: normalize falhou." >&2; exit 3; }
 
-# Pacote do workspace importado pelo nome e não resolvido: a aresta existe no
-# código e não existe no grafo. Ciclo entre pacotes passa a ser invisível para
-# a catraca — num monorepo real eram 103 imports (#12). Não é "sem violação":
-# é parte do grafo que não foi medida, e precisa ser dita.
-nomes=$(for a in "${alvos[@]}"; do
-          for pj in "$root/$a"/*/package.json; do
-            [[ -f "$pj" ]] && jq -r '.name // empty' "$pj" 2>/dev/null
-          done
+# Quantos imports de pacote do próprio workspace ficaram sem resolver. Com os
+# links ausentes o aviso acima já disse a causa; com os links presentes ainda
+# sobra o caso da condição de export própria (excalidraw: `excalidraw-source`),
+# em que a aresta continua fora do grafo. O número diz o tamanho do piso (#12).
+nomes=$(jq -r '.modulos[]' <<<"$modjson" | while IFS= read -r m; do
+          jq -r '.name // empty' "$root/$m/package.json" 2>/dev/null
         done | jq -R . | jq -s 'map(select(length>0))')
 cegos=$(jq --argjson ws "$nomes" '
   [ .modules[]? | (.dependencies // [])[] | select(.couldNotResolve == true) | .module
     | select(. as $s | $ws | any(. as $n | $s == $n or ($s | startswith($n + "/")))) ] | length' <<<"$bruto")
-if [[ "${cegos:-0}" -gt 0 ]]; then
-  echo "GRAFO_PARCIAL: $cegos import(s) de pacote do próprio workspace não resolvidos." >&2
-  echo "Arestas entre pacotes ficam fora do grafo: ciclo entre eles não aparece." >&2
-  echo "Instale as dependências (pnpm install) e meça de novo antes de concluir." >&2
+if [[ "${cegos:-0}" -gt 0 ]] && jq -e '.workspaces.resolvidos' <<<"$modjson" >/dev/null; then
+  echo "GRAFO_PARCIAL: $cegos import(s) de pacote do workspace seguem sem resolver mesmo com os links." >&2
+  echo "Causa provável: condição de export própria. Ciclo entre pacotes não aparece." >&2
 fi
 
 # Código fora dos alvos não entra no grafo nem na catraca. Dito, não omitido.
