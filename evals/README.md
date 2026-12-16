@@ -26,6 +26,7 @@ os mesmos).
 | `40-plan` | `plan-install.sh`: modo, módulos do projeto, gates de hoje, veredito |
 | `50-retrofit` | modo A: fases 1 e 3, idempotência, dono obrigatório |
 | `55-merge-settings` | o merge de `settings.json`: união, substituição, e a recusa |
+| `57-migracao` | reinstalar por cima de um harness 0.2.9 completo: atualiza o intocado, preserva o editado e relata o pulo, não afrouxa baseline |
 | `60-catraca-fronteira` | presença: diferença de conjunto, baseline só encolhe |
 | `70-catraca-tamanho` | grandeza: o número não sobe, `--tighten`, `--rename` |
 | `75-telemetria` | a trilha: registra sem falhar, sem vazar e sem falar; e o leitor não confunde zero com ausência de dado |
@@ -55,6 +56,7 @@ defeito que a divisão produziu na primeira tentativa.
 | `nao-merece-harness/` | **eval negativo:** script de uso único. A skill diz não |
 | `ts-com-ciclo/` | **grafo TypeScript** com ciclo, órfão e imports sem extensão |
 | `legado-customizado/` | `.claude/settings.json` escrito à mão: cinco negações, um allow, um hook próprio e uma chave que o harness não conhece. Cada um é um caminho de perda do merge |
+| `harness-0.2.9-instalado/` | harness **completo** instalado pela 0.2.9 (gerado por ela, não escrito à mão): quatro hooks, dois gates, dois baselines com conteúdo, `CLAUDE.md` hierárquico, todos com marca `0.2.9` — e dois arquivos gerados editados depois (`guard-prod.sh` com regra local, `src/comum/CLAUDE.md` com a descrição preenchida). Base da migração entre versões e da lista de remoção (#3) |
 | `depcruise-bruto.json` | saída gravada da ferramenta: `normalize` e catraca rodam offline |
 
 ## O que cada eval de instalação prova
@@ -64,6 +66,12 @@ defeito que a divisão produziu na primeira tentativa.
 - **Idempotência** — rodar duas vezes não altera um byte, o dono registrado não
   é trocado por argumento de linha de comando, e a customização manual sobrevive
   com o pulo relatado (D3).
+- **Migração entre versões** — reinstalar a versão atual por cima do harness
+  0.2.9 reescreve o que é nosso e está intocado (conteúdo novo, não só a marca),
+  preserva os dois arquivos editados à mão e relata cada pulo; todo arquivo que
+  continua com a marca antiga tem de estar em `pulados`. Os baselines
+  preexistentes não afrouxam (V7), `/harness:version` acusa a divergência antes
+  e se cala depois, e uma segunda reinstalação não altera um byte.
 - **Stack sem adaptador** — instala todo o resto, e catraca, fumaça e gate saem
   com código 3 dizendo o que falta. Não aborta, não silencia (D4).
 - **Repo vazio** — scaffold renomeia módulos, imports e os paths da config junto,

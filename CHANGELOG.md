@@ -5,6 +5,24 @@ confiança.
 
 ## [Não lançado]
 
+### Adicionado — migração entre versões tem eval (#10)
+- **`evals/fixtures/harness-0.2.9-instalado/`** — harness completo *gerado pela
+  0.2.9 de verdade* (o `gen-config.sh` e o `gen-baseline.sh` daquela versão, sobre
+  uma cópia de `legado-com-ciclos` com um arquivo acima do teto), com dois
+  arquivos gerados editados à mão depois. Até aqui a idempotência só era medida
+  na mesma versão, e o caminho "nosso, versão velha, intocado → reescreve" nunca
+  tinha rodado com marca realmente antiga.
+- **`57-migracao`** — reinstalar por cima atualiza o que é nosso e intocado,
+  preserva o editado, relata cada pulo (D3 → R10), não afrouxa baseline
+  preexistente (V7 → R7) e `/harness:version` acusa a divergência.
+
+### Corrigido
+- **A config de fronteira gerada nunca migrava.** O `.dependency-cruiser.cjs`
+  era pulado só por existir, mesmo levando a nossa marca: o teste de existência
+  não distinguia a config do harness da do projeto, e a gerada por uma versão
+  anterior ficava congelada para sempre. Agora a que tem marca passa por
+  `write_marked` — reescrita se intocada, pulada e relatada se editada. Config
+  sem marca continua sendo do projeto e continua intocada.
 ### Corrigido — comandos em duas cópias divergentes (#14)
 - `/plan`, `/review`, `/stats` e `/ship` passam a vir de **uma fonte só**
   (`assets/commands/`) e de **um instalador só** (`scripts/gen-commands.sh`),
