@@ -47,7 +47,9 @@ write_marked() {  # write_marked <caminho-relativo> <abre-comentario> [fecha]
   local rel="$1" ab="$2" fe="${3:-}" dest="$root/$1" body sha marca first rest
   body="$(cat)"
   if [[ -e "$dest" ]]; then
-    if ! grep -q 'harness-generated:' "$dest"; then
+    # A marca inteira (versão + sha), não a palavra solta: arquivo do projeto que
+    # só CITE "harness-generated:" não tem sha para comparar e seria reescrito.
+    if ! grep -qE 'harness-generated: [^ ]+ sha=[0-9a-f]+' "$dest"; then
       pulados+=("$rel — existe e não é nosso; nunca sobrescrevemos edição manual")
       return 0
     fi
@@ -143,6 +145,19 @@ if [[ "$fase" == 1 ]]; then
       telemetria+=("$enxerto")
     fi
   done
+  # Subagentes ANTES dos comandos: o /review delega ao `architect` só se ele
+  # estiver no disco (#4). A fronteira que o agente audita vem do plano — os
+  # módulos que ESTE repositório tem —, nunca do vocabulário do template (C6 → R7).
+  agentes=()
+  for m in "${modulos[@]+"${modulos[@]}"}"; do agentes+=(--modulo "$m"); done
+  [[ -n "$adapter" ]] && agentes+=(--gate "./.harness/gate-boundaries.sh" --config "$bcfg")
+  if ags=$("$here/gen-agents.sh" "$root" "${agentes[@]+"${agentes[@]}"}"); then
+    mapfile -t _e < <(jq -r '.escritos[]' <<<"$ags"); escritos+=("${_e[@]+"${_e[@]}"}")
+    mapfile -t _p < <(jq -r '.pulados[]' <<<"$ags");  pulados+=("${_p[@]+"${_p[@]}"}")
+  else
+    pulados+=(".claude/agents/ — gen-agents.sh falhou; subagentes NÃO instalados")
+  fi
+
   # Comandos: uma fonte só para os dois modos (gen-commands.sh). /ship só cita
   # comando que EXISTE — C4 → R1 aplicada onde a instrução falsa nasceria: um
   # comando inventado aqui é obedecido com confiança.
@@ -187,7 +202,10 @@ if [[ "$fase" == 1 ]]; then
     # está intocada e pula (relatando) se foi editada. Sem isso, a config gerada
     # por uma versão anterior ficava congelada para sempre — o teste do "já
     # existe" não distinguia a nossa da do projeto (#10).
-    if [[ ! -e "$root/$bcfg" ]] || grep -q 'harness-generated:' "$root/$bcfg"; then
+    # A marca inteira (versão + sha), não a palavra solta: uma config do projeto
+    # que só CITE "harness-generated:" num comentário não tem sha, e write_marked
+    # a reescreveria por falta de hash para comparar.
+    if [[ ! -e "$root/$bcfg" ]] || grep -qE 'harness-generated: [^ ]+ sha=[0-9a-f]+' "$root/$bcfg"; then
       local_cfg=$("$here/adapters/$adapter.sh" generate-config "$root" "$(IFS=,; echo "${targets[*]}")" \
         | grep -v 'harness-generated:')
       write_marked "$bcfg" "//" <<<"$local_cfg"

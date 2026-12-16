@@ -44,6 +44,12 @@ confiança.
   anterior ficava congelada para sempre. Agora a que tem marca passa por
   `write_marked` — reescrita se intocada, pulada e relatada se editada. Config
   sem marca continua sendo do projeto e continua intocada.
+- **Arquivo do projeto que só citava a marca era sobrescrito** (#32). O teste de
+  "é nosso" era a palavra `harness-generated:` em qualquer linha; sem `sha=` o
+  hash registrado vinha vazio, a comparação não barrava, e o arquivo era
+  reescrito. Agora `write_marked` e a config de fronteira exigem a marca inteira
+  (`harness-generated: <versão> sha=<hex>`); o resto é do projeto e é pulado
+  com relato.
 ### Corrigido — comandos em duas cópias divergentes (#14)
 - `/plan`, `/review`, `/stats` e `/ship` passam a vir de **uma fonte só**
   (`assets/commands/`) e de **um instalador só** (`scripts/gen-commands.sh`),
@@ -65,6 +71,30 @@ confiança.
 - Eval `92-comandos`: compara o conjunto instalado nos dois modos e afirma que a
   diferença é só a esperada.
 
+### Corrigido — o modo A não instalava subagente nenhum (#4)
+- O `architect` passa a ser instalado **nos dois modos**, de uma fonte só
+  (`assets/agents/architect.md`) e de um instalador só (`scripts/gen-agents.sh`),
+  chamado antes do `gen-commands.sh` — por isso o `/review` do legado agora
+  delega a ele. O template não tem mais cópia própria do agente.
+- A fronteira que o agente audita é a do repositório real (`C6, P7 → R7`): os
+  módulos vêm do plano no modo A e do disco, já renomeados, no modo B. Saíram
+  `modules/data`, `api/contracts` e `.dependency-cruiser.js` do texto; o destino
+  `REGRA` aponta para a config de fronteira que existe, ou diz que não há uma.
+- Read-only por permissão (`G2 → R5`): `tools: Read, Grep, Glob` — o `Bash` saiu,
+  e o `model: opus` também: o custo é escolha do projeto, não do harness.
+  Declara o que não repete (`G3 → R9`): gate de fronteira, gate de tamanho e a
+  parte do `/review`. Nunca emenda `CLAUDE.md`, `.claude/**` nem `.harness/**`
+  (`G6 → R6`).
+- Marca `harness-generated` com hash, como hooks e gates (`D3 → R10`): agente
+  nosso e intocado é atualizado na reinstalação; editado à mão é preservado. O
+  plano (`plan-install.sh`) lista o agente entre os arquivos da fase 1.
+- `check-claims.sh` verifica "subagente `x`" no `CLAUDE.md` e em
+  `.claude/commands/*.md`: agente citado sem `.claude/agents/x.md` conta como
+  instrução falsa (`C4 → R1`). Os embutidos do Claude Code não contam.
+- Eval `93-agentes`; `validate.sh` reprova cópia do agente no template, agente
+  com ferramenta de escrita, vocabulário de template no asset e instalador que
+  escreva comando antes de agente.
+
 ### Adicionado — C5 medido no repositório alvo
 - **`audit/scripts/context-size-status.sh`** — mede as linhas de cada `CLAUDE.md`
   (raiz ~60, módulo ~15; `.claude/CLAUDE.md` conta como raiz) e sai 1 listando
@@ -79,6 +109,27 @@ confiança.
 - `detect-stack.sh → claude_md_module_count` contava `CLAUDE.md` dentro de
   `dist/`, `build/`, `.next/`… — o `find` próprio só podava `node_modules`. Agora
   vem da mesma medição.
+- Quando essa medição não roda (gate ausente, exit 3), o campo sai `null` **e** o
+  `detect-stack.sh` escreve `NÃO APURADO` no stderr, deixando passar a mensagem
+  do `context-size-status.sh`. Antes o `null` chegava sem motivo nenhum.
+
+### Corrigido — o anti-loop desligava o gate (#6)
+- **O anti-loop desligava o gate pelo resto da sessão.** `verify.sh` zerava o
+  contador só no caminho verde, e a liberação sai antes dos gates — então,
+  depois da primeira liberação, o verde nunca mais era alcançado e toda tarefa
+  seguinte da sessão passava sem gate, com o mesmo aviso. A liberação agora zera
+  o contador. Achado pelo eval novo, que reprova 8 vezes contra o hook anterior.
+
+### Adicionado — evals de V5 e V1 (#6)
+- **`65-anti-loop`** — V5: bloqueia até o teto, libera com aviso em `stderr`,
+  zera ao passar e ao liberar, teto lido do `harness.json`, sessões não dividem
+  contador; o gate de turno é mudo no verde e no escopo vazio; `cleanup.sh`
+  apaga contador, escopo e rastro (inclusive shard de subagente) só da sessão.
+- **`67-hook-silencioso`** — V1: `on-edit.sh` sai 0 com stdout e stderr vazios,
+  inclusive com formatador que grita nos dois canais e sai 7, formatador
+  inexistente, entrada sem `file_path`, stdin que não é JSON e sem
+  `harness.json`; `async:true` no `settings.json` instalado.
+- Fecha a lacuna §6.4 do `CONFORMIDADE.md`.
 
 ## [0.3.0] — 2026-08-27
 

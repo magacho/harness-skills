@@ -17,14 +17,38 @@ while IFS=$'\t' read -r f _ferr rel; do
   arquivos+=("$f"); rotulos+=("$f ($rel)")
 done < <("$here/outras-ferramentas.sh" .)
 
+# Os comandos do projeto entram só pela checagem de subagente (#4): é onde o
+# /review delega ao `architect`.
+shopt -s nullglob
+comandos=(.claude/commands/*.md)
+shopt -u nullglob
+
 if [[ ! -f CLAUDE.md ]]; then
-  echo "SEM_CLAUDE_MD"
-  [[ ${#arquivos[@]} -eq 0 ]] && exit 0
+  [[ ${#arquivos[@]} -eq 0 && ${#comandos[@]} -eq 0 ]] && { echo "SEM_CLAUDE_MD"; exit 0; }
+  if [[ ${#comandos[@]} -gt 0 ]]; then echo "SEM_CLAUDE_MD (os comandos do projeto ainda são verificados)"
+  else echo "SEM_CLAUDE_MD"; fi
 fi
 varios=false; [[ ${#arquivos[@]} -gt 1 || ! -f CLAUDE.md ]] && varios=true
 
 ok=0; bad=0; div=0; total_afirm=0
 declare -A pms   # arquivo → gerenciadores citados, para a checagem de divergência
+declare -A agvisto  # subagente já verificado no CLAUDE.md (não repetir nos comandos)
+
+# Subagente citado — "subagente `architect`". Delegar a agente que não existe é
+# instrução falsa como qualquer outra (C4 → R1): o /review mandava chamar o
+# `architect` e o modo A não o instalava (#4). Vale o agente do PROJETO, em
+# `.claude/agents/`: um agente só do usuário não existe para quem clona. Os
+# embutidos do Claude Code existem em toda instalação.
+EMBUTIDOS="general-purpose Explore Plan statusline-setup claude-code-guide"
+agentes_de() { grep -ohiE 'sub-?agen(te|t)s? `[A-Za-z0-9_-]+`' "$@" 2>/dev/null \
+  | grep -oE '`[^`]+`' | tr -d '`' | sort -u; }
+verifica_agente() {
+  if [[ -f ".claude/agents/$1.md" || " $EMBUTIDOS " == *" $1 "* ]]; then
+    echo "OK    subagente $1"; ok=$((ok+1))
+  else
+    echo "FALSA subagente $1  (.claude/agents/$1.md não existe)"; bad=$((bad+1))
+  fi
+}
 
 verifica() {
   local arq="$1" c p script
@@ -45,7 +69,8 @@ verifica() {
   # scripts.test e é falso se ele não existe.
   mapfile -t claims < <(printf '%s\n' "${claims[@]+"${claims[@]}"}" | awk 'NF && !($1!="make" && NF==2 &&
     $2 ~ /^(install|i|ci|add|remove|rm|uninstall|un|init|create|exec|dlx|x|update|up|upgrade|audit|publish|link|unlink|outdated|why|info|list|ls|config|cache|login|logout|pack|prune|dedupe|rebuild|import|fetch|store|patch|version|help)$/)')
-  total_afirm=$((total_afirm + ${#claims[@]} + ${#paths[@]}))
+  mapfile -t agentes < <(agentes_de "$arq")
+  total_afirm=$((total_afirm + ${#claims[@]} + ${#paths[@]} + ${#agentes[@]}))
 
   for c in "${claims[@]+"${claims[@]}"}"; do
     script=$(awk '{print $NF}' <<<"$c")
@@ -68,12 +93,28 @@ verifica() {
       echo "OK    $p"; ok=$((ok+1))
     fi
   done
+
+  for a in "${agentes[@]+"${agentes[@]}"}"; do
+    [[ "$arq" == CLAUDE.md ]] && agvisto[$a]=1
+    verifica_agente "$a"
+  done
 }
 
 for i in "${!arquivos[@]}"; do
   $varios && echo "== ${rotulos[$i]}"
   verifica "${arquivos[$i]}"
 done
+
+if [[ ${#comandos[@]} -gt 0 ]]; then
+  mapfile -t agcmd < <(agentes_de "${comandos[@]}")
+  novos=()
+  for a in "${agcmd[@]+"${agcmd[@]}"}"; do [[ -n "${agvisto[$a]:-}" ]] || novos+=("$a"); done
+  if [[ ${#novos[@]} -gt 0 ]]; then
+    $varios && echo "== .claude/commands"
+    total_afirm=$((total_afirm + ${#novos[@]}))
+    for a in "${novos[@]}"; do verifica_agente "$a"; done
+  fi
+fi
 
 # 3. Divergência entre fontes. Duas instruções que mandam usar gerenciadores
 #    diferentes não podem estar as duas certas — e o agente obedece à que leu.

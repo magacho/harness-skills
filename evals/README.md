@@ -28,12 +28,15 @@ os mesmos).
 | `55-merge-settings` | o merge de `settings.json`: união, substituição, e a recusa |
 | `57-migracao` | reinstalar por cima de um harness 0.2.9 completo: atualiza o intocado, preserva o editado e relata o pulo, não afrouxa baseline |
 | `60-catraca-fronteira` | presença: diferença de conjunto, baseline só encolhe |
+| `65-anti-loop` | V5: o gate de turno bloqueia até o teto, libera com aviso em `stderr` e **zera** ao passar ou liberar; é mudo no verde; `cleanup.sh` apaga o rastro só da sessão |
+| `67-hook-silencioso` | V1: `on-edit.sh` sai 0 com stdout e stderr vazios, inclusive com o formatador do projeto falhando |
 | `70-catraca-tamanho` | grandeza: o número não sobe, `--tighten`, `--rename` |
 | `75-telemetria` | a trilha: registra sem falhar, sem vazar e sem falar; e o leitor não confunde zero com ausência de dado |
 | `87-outras-ferramentas` | `AGENTS.md`/`.cursorrules`: o audit nomeia, aplica C4 aos dois e acusa a contradição; a instalação avisa e não toca (ADR 0003) |
 | `80-sem-adaptador` | D4: a lacuna é dita, e a catraca de tamanho continua valendo |
 | `90-scaffold` | modo B: nomes do domínio real, baselines vazios, teto absoluto |
 | `92-comandos` | os dois modos instalam os comandos da mesma fonte; a diferença é só a derivada do estado |
+| `93-agentes` | o `architect` vai para os dois modos, de uma fonte só, com a fronteira do repositório real; citar subagente inexistente é instrução falsa |
 | `95-fumaca` | V9 de ponta a ponta, com a ferramenta de verdade |
 
 **Cada caso monta o próprio repositório**, por `legado_instalado <nome>`. Antes
