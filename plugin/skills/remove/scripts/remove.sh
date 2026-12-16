@@ -38,8 +38,13 @@ remover=(); preservar=(); pendencias=()
 # --- marca de versão: o mesmo cálculo da instalação --------------------------
 # Divergir aqui faria todo arquivo intocado parecer editado — e nada sairia.
 body_sha() { grep -v 'harness-generated:' "$1" | sha256sum | cut -c1-16; }
-# A marca mora na linha 1, ou na 2 quando a 1 é shebang ou frontmatter.
-marca_de() { head -2 "$1" 2>/dev/null | grep -oE 'harness-generated: [^ ]+ sha=[0-9a-f]+' | head -1; }
+# A marca mora na linha 1, na 2 quando a 1 é shebang, ou na primeira linha
+# depois do frontmatter (comandos e agentes, que podem ter frontmatter de várias
+# linhas).
+marca_de() {
+  awk 'NR<=2 {print} NR==1 && /^---$/ {fm=1; next} fm && /^---$/ {getline; print; exit} !fm && NR>2 {exit}' "$1" 2>/dev/null \
+    | grep -oE 'harness-generated: [^ ]+ sha=[0-9a-f]+' | head -1
+}
 
 classificar() {  # classificar <rel>  → remover | preservar (com motivo) | nada
   local rel="$1" f="$root/$1" m rec
@@ -82,7 +87,7 @@ if [[ -d "$root/.claude" ]]; then
       .claude/agents/architect.md)
         # O subagente vem do template sem marca. No modo B ele é do projeto desde
         # o primeiro commit; igual byte a byte ao asset, vale perguntar.
-        if cmp -s "$root/$rel" "$assets/template/.claude/agents/architect.md"; then
+        if cmp -s "$root/$rel" "$assets/agents/architect.md"; then
           pendencias+=("$rel é idêntico ao subagente do template do harness, mas sem marca: fica. Apague à mão se não quiser mais o architect (e o /review deixa de delegar a ele)")
         fi ;;
     esac

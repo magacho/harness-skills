@@ -83,8 +83,9 @@ t "o /review do scaffold delega ao architect (pré-condição)" "grep -q archite
 "$RM" "$N" --apply > "$W/rm-novo.json" 2>/dev/null
 t "o /review com delegação ao architect sai (marcado e intocado)" \
   "jq -e '.remover | index(\".claude/commands/review.md\")' $W/rm-novo.json"
-t "o architect sem marca fica, e é dito" \
-  "[ -f $N/.claude/agents/architect.md ] && jq -e '[.pendencias[] | select(test(\"architect\"))] | length==1' $W/rm-novo.json"
+# Desde o #4 o architect sai com marca nos dois modos: marcado e intocado, sai.
+t "o architect marcado e intocado sai" \
+  "[ ! -e $N/.claude/agents/architect.md ] && jq -e '.remover | index(\".claude/agents/architect.md\")' $W/rm-novo.json"
 t ".harness/ e os hooks saem"             "[ ! -e $N/.harness ] && [ ! -e $N/.claude/hooks ]"
 t "o código do scaffold fica"             "[ -f $N/modules/domain/src/invoice.ts ]"
 t "settings.json sem hook nem marca do harness" \
