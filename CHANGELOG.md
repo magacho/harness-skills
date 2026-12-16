@@ -23,6 +23,26 @@ confiança.
   anterior ficava congelada para sempre. Agora a que tem marca passa por
   `write_marked` — reescrita se intocada, pulada e relatada se editada. Config
   sem marca continua sendo do projeto e continua intocada.
+### Corrigido — comandos em duas cópias divergentes (#14)
+- `/plan`, `/review`, `/stats` e `/ship` passam a vir de **uma fonte só**
+  (`assets/commands/`) e de **um instalador só** (`scripts/gen-commands.sh`),
+  chamado pelo `gen-config.sh` (modo A) e pelo `scaffold.sh` (modo B). O
+  template não tem mais cópia própria de nenhum deles.
+- O `/plan` do modo B ganha a família E do `HARNESS.md` §5 (E3, E5, E6, E7): era
+  justamente o projeto novo que recebia a especificação mais fraca.
+- O `/ship` do modo B é gerado como o do modo A e passa a rodar o gate de
+  tamanho, que nunca tinha entrado ali desde 0.2.5.
+- A diferença legítima do `/review` (delegar ao `architect`) virou bloco
+  condicional ao estado real: entra se `.claude/agents/architect.md` existe no
+  repositório, some se não existe.
+
+### Adicionado — o guard genérico que faltou três vezes
+- `validate.sh` reprova cópia de comando nos assets, `ship.md` estático, e
+  instalador que escreva comando fora do `gen-commands.sh`.
+- `validate.sh` reprova **qualquer** nome de arquivo presente em mais de uma
+  árvore de `assets/` sem justificativa declarada em `DUPLICATA_JUSTIFICADA`.
+- Eval `92-comandos`: compara o conjunto instalado nos dois modos e afirma que a
+  diferença é só a esperada.
 
 ## [0.3.0] — 2026-08-27
 
