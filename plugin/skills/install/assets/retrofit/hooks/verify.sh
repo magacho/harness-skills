@@ -25,9 +25,19 @@ decorrido() { echo $(( $(harness_ms) - t0 )); }
 
 cat /tmp/cc-touched-"$sid"-*.txt 2>/dev/null | sort -u \
   | while read -r f; do [[ -f "$root/$f" || -f "$f" ]] && echo "$f"; done > "$scope"
+# T4: arquivo de teste apagado com `rm` não passa pelo hook de edição, então
+# uma sessão que só apaga teste teria escopo vazio e sairia aqui sem gate. A
+# catraca de testes roda mesmo assim — com escopo vazio ela só relata remoção.
+so_testes=0
 if [[ ! -s "$scope" ]]; then
-  harness_log verify verdict=skip reason=escopo-vazio ms="$(decorrido)"
-  exit 0
+  if [[ -x "$root/.harness/gate-tests-count.sh" ]]; then
+    "$root/.harness/gate-tests-count.sh" --scope "$scope" >/dev/null 2>&1
+    [[ $? -eq 1 ]] && so_testes=1
+  fi
+  if [[ $so_testes -eq 0 ]]; then
+    harness_log verify verdict=skip reason=escopo-vazio ms="$(decorrido)"
+    exit 0
+  fi
 fi
 n_arq=$(wc -l < "$scope" | tr -d ' ')
 
@@ -52,6 +62,10 @@ fail() {  # fail <gate> <saída>
   printf '%s\n' "$2" | head -40 >&2
   exit 2
 }
+
+if [[ $so_testes -eq 1 ]]; then
+  fail tests-count "$("$root/.harness/gate-tests-count.sh" --scope "$scope" 2>&1)"
+fi
 
 # V6 → R2: em lote o gate é read-only. Correção automática só no hook por
 # edição, no arquivo recém-tocado — outra sessão pode estar editando.

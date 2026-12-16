@@ -51,7 +51,9 @@ JS_PULADO='(^|[^.[:alnum:]_$])(x(it|test|describe)[[:space:]]*\(|(it|test|descri
 JS_FOCADO='(^|[^.[:alnum:]_$])(f(it|describe)[[:space:]]*\(|(it|test|describe)[.]only([^[:alnum:]_]|$))'
 PY_CASO='^[[:space:]]*(async[[:space:]]+)?def[[:space:]]+test'
 PY_PULADO='@(pytest[.]mark[.](skip|skipif|xfail)|unittest[.]skip)|pytest[.]skip\('
-GO_CASO='^func[[:space:]]+Test'
+# Go: o que `go test` roda — TestXxx(t *testing.T). TestMain recebe *testing.M
+# e não é caso; Testimony (minúscula depois de Test) não é rodado.
+GO_CASO='^func[[:space:]]+Test([^a-z(][^(]*)?\([[:space:]]*[[:alnum:]_]+[[:space:]]+\*testing[.]T[[:space:]]*\)'
 GO_PULADO='(^|[^[:alnum:]_])t[.](Skip|SkipNow|Skipf)\('
 
 scope=""; as_json=0; tighten=0; init=0; force=0; ren_de=""; ren_para=""

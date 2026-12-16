@@ -12,7 +12,8 @@ confiança.
   Go, sem runner. Baseline em `.harness/baseline-tests.json`, gravado na fase 2;
   `--tighten` só aperta, `--init` recusa afrouxar sem `--force`, `--rename` move.
   Arquivo de teste apagado reprova mesmo fora do escopo da sessão: `rm` não
-  passa pelo hook de edição.
+  passa pelo hook de edição — e por isso o `verify.sh` roda a catraca de testes
+  também quando o escopo da sessão está vazio. Go conta só `TestXxx(t *testing.T)`.
 - Os três gates (`gate-tests-count`, `gate-size`, `gate-boundaries`) saem 64 com
   argumento faltando (`--scope` sem valor, `--rename a`). Antes, `shift` falhava
   sem consumir nada e o laço de argumentos girava para sempre.

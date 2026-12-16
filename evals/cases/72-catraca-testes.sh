@@ -30,6 +30,9 @@ t "o skip antigo entra no baseline, não reprova" \
   "jq -e '.[\"test/legado.spec.js\"].pulados==1' $B && $G"
 t "pytest também é contado" \
   "jq -e '.[\"py/test_conta.py\"]=={casos:2,pulados:1,focados:0}' $B"
+t "Go: conta TestXxx(t *testing.T), não TestMain nem Testimony" \
+  "mkdir -p $W/tc-go && printf 'func TestA(t *testing.T) {}\\nfunc TestMain(m *testing.M) {}\\nfunc Testimony(t *testing.T) {}\\nfunc TestB(t *testing.T) { t.Skip() }\\n' > $W/tc-go/x_test.go \
+   && $G --measure --root $W/tc-go | grep -qP '^2\\t1\\t0\\tx_test.go$'"
 t "arquivo que não é de teste fica fora"  "jq -e 'has(\"src/comum/moeda.js\")|not' $B"
 
 sed -i 's/test("recusa/test.skip("recusa/' "$Z/test/cobrar.test.js"
@@ -80,6 +83,17 @@ for g in gate-tests-count gate-size gate-boundaries; do
     "timeout 5 $Z/.harness/$g.sh --scope; [ \$? -eq 64 ]"
 done
 t "--rename com um nome só sai 64"        "timeout 5 $G --rename a; [ \$? -eq 64 ]"
+
+echo "→ install / sessão que só apaga teste não passa batido pelo turno"
+# `rm` não passa pelo hook de edição: o escopo fica vazio, e o verify.sh saía
+# com skip antes de qualquer gate. A catraca de testes roda mesmo assim.
+tsid="tc-$$-rm"; rm -f /tmp/cc-touched-"$tsid"-*.txt /tmp/cc-tries-"$tsid"
+vrun_tc() { echo "{\"session_id\":\"$tsid\"}" | CLAUDE_PROJECT_DIR="$Z" "$Z/.claude/hooks/verify.sh" >/dev/null 2>"$W/tc.verr"; echo $?; }
+t "escopo vazio e nada apagado: turno passa"   "[ \$(vrun_tc) -eq 0 ]"
+mv "$Z/test/legado.spec.js" "$W/tc.legado.js"
+t "escopo vazio e teste apagado: turno bloqueia (exit 2)" "[ \$(vrun_tc) -eq 2 ]"
+t "e diz qual arquivo sumiu"                   "grep -q 'test/legado.spec.js: apagado' $W/tc.verr"
+mv "$W/tc.legado.js" "$Z/test/legado.spec.js"; rm -f /tmp/cc-tries-"$tsid"
 
 echo "→ install / a catraca de testes entra no gate de turno e na fumaça"
 t "verify.sh chama a catraca"             "grep -q 'gate-tests-count.sh' $Z/.claude/hooks/verify.sh"
