@@ -143,44 +143,20 @@ if [[ "$fase" == 1 ]]; then
       telemetria+=("$enxerto")
     fi
   done
-  mkdir -p "$root/.claude/commands"
-  for c in plan review stats; do
-    if [[ -e "$root/.claude/commands/$c.md" ]]; then
-      pulados+=(".claude/commands/$c.md — já existe; comando do projeto manda")
-    else
-      cp "$here/../assets/retrofit/commands/$c.md" "$root/.claude/commands/$c.md"
-      escritos+=(".claude/commands/$c.md")
-    fi
-  done
-
-  # /ship só cita comando que EXISTE. C4 → R1 aplicada onde a instrução falsa
-  # nasceria: um comando inventado aqui é obedecido com confiança.
+  # Comandos: uma fonte só para os dois modos (gen-commands.sh). /ship só cita
+  # comando que EXISTE — C4 → R1 aplicada onde a instrução falsa nasceria: um
+  # comando inventado aqui é obedecido com confiança.
   verificados=()
-  [[ -n "$tc_cmd" ]] && verificados+=("$tc_cmd")
-  [[ -n "$lint_cmd" ]] && verificados+=("$lint_cmd")
-  [[ -n "$adapter" ]] && verificados+=(".harness/gate-boundaries.sh")
-  [[ -n "$size_cfg" ]] && verificados+=(".harness/gate-size.sh")
-  {
-    echo "---"
-    echo "description: Prepara o PR — verifica, resume, entrega"
-    echo "---"
-    if [[ ${#verificados[@]} -gt 0 ]]; then
-      echo "1. Rode e exija verde:"
-      for v in "${verificados[@]}"; do echo "   - \`$v\`"; done
-    else
-      echo "1. Este projeto ainda não tem comando de verificação verificado pelo"
-      echo "   harness. Rode a suíte que o time usa e diga qual foi."
-    fi
-    cat <<'SHIP'
-2. `git diff --stat` contra a branch base e confirme que só há arquivos da
-   tarefa. Se tem arquivo fora do escopo, pare e me mostre.
-3. Escreva a descrição do PR: o que muda, por quê, como testar, o que NÃO muda.
-4. Se algum ADR foi necessário, confirme que está em `docs/adr/` e referenciado.
-
-Não faça push nem abra o PR sem eu pedir.
-SHIP
-  } > "$root/.claude/commands/ship.md"
-  escritos+=(".claude/commands/ship.md")
+  [[ -n "$tc_cmd" ]] && verificados+=(--verificado "$tc_cmd")
+  [[ -n "$lint_cmd" ]] && verificados+=(--verificado "$lint_cmd")
+  [[ -n "$adapter" ]] && verificados+=(--verificado ".harness/gate-boundaries.sh")
+  [[ -n "$size_cfg" ]] && verificados+=(--verificado ".harness/gate-size.sh")
+  if cmds=$("$here/gen-commands.sh" "$root" "${verificados[@]+"${verificados[@]}"}"); then
+    mapfile -t _e < <(jq -r '.escritos[]' <<<"$cmds"); escritos+=("${_e[@]+"${_e[@]}"}")
+    mapfile -t _p < <(jq -r '.pulados[]' <<<"$cmds");  pulados+=("${_p[@]+"${_p[@]}"}")
+  else
+    pulados+=(".claude/commands/ — gen-commands.sh falhou; comandos NÃO instalados")
+  fi
 
   # A trilha é local: dado de máquina, não de repositório. Versioná-la geraria
   # conflito em todo merge e publicaria quais arquivos cada pessoa tocou.
