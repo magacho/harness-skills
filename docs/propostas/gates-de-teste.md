@@ -189,6 +189,7 @@ tabela com o resultado, pela mesma razão de `PLAN.md` §10.
 | Limiar de cobertura de diff no `/ship` | **fechada:** 80%, ajustável em `harness.json` | convenção comum |
 | Ordem das etapas | **fechada:** 1 → 2 → 3 → 4 | medir, travar o incentivo, depois ligar |
 | Python antes ou depois de completar Node | **fechada:** depois | uma linguagem bem feita (D4); T4 já vale em Python na etapa 2 |
+| Projeto com limiar próprio mais rigoroso | **fechada:** vale o do projeto, parâmetro a parâmetro | o harness nunca afrouxa o que o projeto já cobrava (ex.: 80% geral e 90% em código novo ficam) |
 
 ## Histórico
 

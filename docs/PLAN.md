@@ -297,7 +297,7 @@ dizer isso em vez de instalar.
 | Formato do arquivo de teto de autonomia | mantenedor | fase 1 | **fechada:** `.harness/harness.json → autonomy_ceiling`, enum validado, o valor gravado vence a flag (A7) |
 | Repositório piloto | mantenedor | passo 4 da §9 | aberta |
 | Segunda linguagem a suportar | evidência de uso | validação do contrato | aberta |
-| Limiares e ordem dos gates de teste | mantenedor | passo 9 da §9 | **fechada:** T4 bloqueia; 60s por turno; 60% em arquivo novo; 80% no diff; etapas 1 → 4; Node antes de Python |
+| Limiares e ordem dos gates de teste | mantenedor | passo 9 da §9 | **fechada:** T4 bloqueia; 60s por turno; 60% em arquivo novo; 80% no diff — e onde o projeto já exige mais, vale o do projeto; etapas 1 → 4; Node antes de Python |
 
 Decisão fechada fica na tabela com o resultado em vez de sair dela: o valor deste
 documento é registrar o que foi decidido, e uma linha apagada não conta a

@@ -276,6 +276,11 @@ gate: reprova legado inteiro e premia teste sem asserção.
 As linhas alteradas na branch precisam de cobertura acima de um limiar (default
 80%), medido no `/ship` e no CI. Execução instrumentada custa cadência de PR.
 
+*Limiar do projeto vence o default quando é mais rigoroso.* Os números de T2, T5
+e T6 são piso, não teto: se o projeto já exige mais — 80% geral e 90% em código
+novo, por exemplo — a instalação lê a config dele e mantém a exigência maior,
+parâmetro a parâmetro. O harness nunca afrouxa o que o projeto já cobrava.
+
 **T7 — Cobertura normalizada em LCOV; a comparação é do harness.** `→ R12`
 Mesma lógica de V8: o adaptador produz LCOV e o harness compara. Sem isso a
 catraca de cobertura existe numa linguagem e é reescrita na segunda.
@@ -449,7 +454,7 @@ O que cada projeto adotante define. Nenhum destes tem resposta universal.
 | Ritmo da catraca | acordo do time | acordo de sprint |
 | Papéis ativos | onda 1 | definições de subagente |
 | Gatilho de especificação | irreversibilidade e blast radius | `CLAUDE.md` raiz |
-| Limiares de teste | 60s por turno, 60% em arquivo novo, 80% no diff | `.harness/harness.json` |
+| Limiares de teste | 60s por turno, 60% em arquivo novo, 80% no diff — ou o do projeto, se mais rigoroso | `.harness/harness.json` |
 
 ---
 
