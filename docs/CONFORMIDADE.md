@@ -168,7 +168,8 @@ O que o checklist afirma e a implementação ainda não mede:
    gate de tamanho (`gate-size.sh --measure --ext md`), com a mesma poda e o mesmo
    `awk`, e sai 1 com arquivo, linhas, alvo e excesso de cada um que passou.
    `detect-stack.sh → claude_md_module_count` passou a vir da mesma medição, em vez
-   de um `find` que só podava `node_modules`. Eval: `10-audit-contexto`, sobre o
+   de um `find` que só podava `node_modules`; se a medição não roda, o campo é
+   `null` com `NÃO APURADO` no stderr, nunca um número. Eval: `10-audit-contexto`, sobre o
    fixture `claude-md-inchado`. O que segue sendo leitura é **qual seção sai** —
    o número diz que sobra, não o quê.
 4. ~~**V5 (anti-loop) e V1 (hook silencioso)** sem eval próprio.~~ **Fechada** por

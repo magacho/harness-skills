@@ -58,6 +58,9 @@ confiança.
 - `detect-stack.sh → claude_md_module_count` contava `CLAUDE.md` dentro de
   `dist/`, `build/`, `.next/`… — o `find` próprio só podava `node_modules`. Agora
   vem da mesma medição.
+- Quando essa medição não roda (gate ausente, exit 3), o campo sai `null` **e** o
+  `detect-stack.sh` escreve `NÃO APURADO` no stderr, deixando passar a mensagem
+  do `context-size-status.sh`. Antes o `null` chegava sem motivo nenhum.
 
 ### Corrigido — o anti-loop desligava o gate (#6)
 - **O anti-loop desligava o gate pelo resto da sessão.** `verify.sh` zerava o
