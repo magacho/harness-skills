@@ -13,6 +13,9 @@ confiança.
   `--tighten` só aperta, `--init` recusa afrouxar sem `--force`, `--rename` move.
   Arquivo de teste apagado reprova mesmo fora do escopo da sessão: `rm` não
   passa pelo hook de edição.
+- Os três gates (`gate-tests-count`, `gate-size`, `gate-boundaries`) saem 64 com
+  argumento faltando (`--scope` sem valor, `--rename a`). Antes, `shift` falhava
+  sem consumir nada e o laço de argumentos girava para sempre.
 - `verify.sh` chama a catraca depois da de tamanho; `smoke-test.sh` prova com um
   `.skip` plantado (T9); modo A e modo B instalam igual; `harness:remove` leva o
   baseline; `/stats` mostra `tests_count` na cobertura.

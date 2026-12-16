@@ -72,6 +72,15 @@ t "--tighten não afrouxa: skip a mais não entra" \
   "sed -i 's/it(\"outro\"/it.skip(\"outro\"/' $Z/test/novo2.test.js; $G --tighten; ! $G"
 sed -i 's/it.skip("outro"/it("outro"/' "$Z/test/novo2.test.js"
 
+echo "→ gates / argumento faltando é erro de uso, não laço infinito"
+# Sem `set -e`, `shift 3` com dois argumentos falha sem consumir nada e o
+# `while [[ $# -gt 0 ]]` girava para sempre: hang em vez de exit 64.
+for g in gate-tests-count gate-size gate-boundaries; do
+  t "$g --scope sem valor sai 64" \
+    "timeout 5 $Z/.harness/$g.sh --scope; [ \$? -eq 64 ]"
+done
+t "--rename com um nome só sai 64"        "timeout 5 $G --rename a; [ \$? -eq 64 ]"
+
 echo "→ install / a catraca de testes entra no gate de turno e na fumaça"
 t "verify.sh chama a catraca"             "grep -q 'gate-tests-count.sh' $Z/.claude/hooks/verify.sh"
 t "a permissão do gate está no settings.json" \
