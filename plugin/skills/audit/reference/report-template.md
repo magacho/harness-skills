@@ -29,6 +29,13 @@ Data: <data> · Stack: <stack> · Layout: <layout> · Adaptador: <adaptador>
 <Saída de check-claims.sh. Se houver alguma, este é o primeiro item a corrigir:
 o agente confia nelas e erra com confiança.>
 
+## Tamanho do contexto (C5)
+
+<Saída de context-size-status.sh. Um achado por linha de `acima_do_alvo`, com o
+número: `src/cobranca/CLAUDE.md — 22 linhas, alvo 15 (+7)`, e a seção que é
+documentação disfarçada de instrução e por isso sai. Vai para *Remover*. Se
+`estado` for `sem-claude-md`, diga isso — não é "contexto enxuto".>
+
 ## Fronteiras
 
 <Estado do grafo, ciclos, dimensão do baseline. Se não houver adaptador para a
