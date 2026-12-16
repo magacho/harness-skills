@@ -162,3 +162,10 @@ $I/plan-install.sh "$PH" --executar-gates > "$W/terc-hostil.plan.json" 2>/dev/nu
 t "chave hostil não é escolhida"               "jq -e '.gates_hoje.typecheck.comando | (. == null or . == \"\" or (test(\"pwned\") | not))' $W/terc-hostil.plan.json"
 t "e nada roda fora do script"                 "[ ! -e $PH/pwned ] && [ ! -e pwned ]"
 
+echo "→ decisões / módulo que é link para a instrução da raiz conta uma vez"
+PL=$W/terc-link-raiz; cp -a $F/monorepo-workspace "$PL"
+printf '# raiz\nVeja `packages/a/`.\n' > "$PL/AGENTS.md"
+ln -s ../../AGENTS.md "$PL/packages/a/CLAUDE.md"
+t "link de módulo para a raiz não repete a verificação" \
+  "! $A/check-claims.sh $PL 2>&1 | grep -q '^== packages/a/'"
+

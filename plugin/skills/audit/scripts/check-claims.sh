@@ -24,6 +24,9 @@ done < <("$here/outras-ferramentas.sh" .)
 # relativo ao módulo ou à raiz. CLAUDE.md que é link para o AGENTS.md ao lado
 # conta uma vez só.
 modulos=(); declare -A emodulo=() real=()
+# Os da raiz entram primeiro: módulo que é link para o AGENTS.md da raiz não
+# é verificado de novo.
+for f in "${arquivos[@]+"${arquivos[@]}"}"; do r=$(realpath "$f" 2>/dev/null) && real[$r]=1; done
 while IFS= read -r f; do
   f="${f#./}"
   r=$(realpath "$f" 2>/dev/null) || continue
