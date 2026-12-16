@@ -351,12 +351,24 @@ if [[ "$fase" == 3 ]]; then
   # Grafo real, para descrever o que cada módulo HOJE importa. Descritivo,
   # nunca prescritivo (P7/C6 → R7): não comparamos com template nenhum.
   graph="{}"; graph_ok=0
+  # Pacote de workspace importado pelo NOME (`@acme/core`) só resolve para o
+  # diretório depois de instalar dependências, e às vezes nem assim (condição de
+  # export própria). Sem resolver, a ferramenta registra o especificador cru e o
+  # módulo saía descrito como "não importa nenhum outro módulo" — afirmação
+  # falsa escrita pelo próprio instalador, vista num monorepo pnpm real (#12).
+  # O nome de cada módulo vem do package.json dele; casa por nome ou nome/sub.
+  ws="{}"
+  for m in ${modulos[@]+"${modulos[@]}"}; do
+    n=$(jq -r '.name // empty' "$root/$m/package.json" 2>/dev/null) || n=""
+    [[ -n "$n" ]] && ws=$(jq --arg n "$n" --arg m "$m" '. + {($n): $m}' <<<"$ws")
+  done
   if [[ -n "$adapter" && -f "$root/$bcfg" && ${#targets[@]} -gt 0 ]]; then
     raw=$("$root/.harness/adapters/$adapter.sh" run "$root" "$bcfg" "${targets[@]}" 2>/dev/null) \
-      && graph=$(jq --argjson mods "$(printf '%s\n' "${modulos[@]+"${modulos[@]}"}" | jq -R . | jq -s 'map(select(length>0))')" '
+      && graph=$(jq --argjson ws "$ws" --argjson mods "$(printf '%s\n' "${modulos[@]+"${modulos[@]}"}" | jq -R . | jq -s 'map(select(length>0))')" '
         def owner($p): ($mods | map(select(. as $mod | $p | startswith($mod + "/"))) | first // null);
+        def wsowner($s): ($ws | to_entries | map(select(. as $e | $s == $e.key or ($s | startswith($e.key + "/")))) | first | .value // null);
         [ .modules[]? | . as $m | ($m.dependencies // [])[]
-          | { de: owner($m.source), para: owner(.resolved) } ]
+          | { de: owner($m.source), para: (owner(.resolved) // wsowner(.module)) } ]
         | map(select(.de != null and .para != null and .de != .para))
         | group_by(.de) | map({key: .[0].de, value: (map(.para) | unique)}) | from_entries' <<<"$raw" 2>/dev/null) \
       && graph_ok=1 || graph="{}"
@@ -464,8 +476,22 @@ if [[ "$fase" == 3 ]]; then
 fi
 
 # --- relatório -------------------------------------------------------------
+# Escrito e ignorado pelo git é escrito para ninguém: quem clona não recebe
+# (D1 → R8). Dizer "escritos" sem esta lista era sucesso relatado sem ter
+# acontecido para mais ninguém — achado em repositório de terceiro (#12).
+ignorados=()
+if git -C "$root" -c safe.directory='*' rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+  for e in ${escritos[@]+"${escritos[@]}"}; do
+    p="${e%% — *}"
+    git -C "$root" -c safe.directory='*' check-ignore -q -- "$p" 2>/dev/null && ignorados+=("$p")
+  done
+fi
 jq -n --argjson e "$(printf '%s\n' "${escritos[@]+"${escritos[@]}"}" | jq -R . | jq -s 'map(select(length>0))')" \
       --argjson p "$(printf '%s\n' "${pulados[@]+"${pulados[@]}"}" | jq -R . | jq -s 'map(select(length>0))')" \
       --argjson t "$(printf '%s\n' "${telemetria[@]+"${telemetria[@]}"}" | jq -s 'map(select(. != null))' 2>/dev/null || echo '[]')" \
+      --argjson ig "$(printf '%s\n' "${ignorados[@]+"${ignorados[@]}"}" | jq -R . | jq -s 'map(select(length>0))')" \
       --arg f "$fase" --arg v "$VERSION" \
-  '{fase: $f, versao: $v, escritos: $e, pulados: $p, telemetria: $t}'
+  '{fase: $f, versao: $v, escritos: $e, pulados: $p, telemetria: $t}
+   + (if ($ig | length) > 0 then {ignorados_pelo_git: $ig,
+        aviso: "D1 → R8: estes arquivos foram escritos mas o .gitignore os ignora — não chegam a quem clona. Libere-os no .gitignore."}
+      else {} end)'

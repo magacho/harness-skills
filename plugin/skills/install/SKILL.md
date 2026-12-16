@@ -98,6 +98,10 @@ Quatro coisas para conferir na saída e relatar:
   mão registra o bloqueio sem rótulo de motivo, porque a assinatura antiga não o
   carrega. Perder uma regra `deny` escrita à mão para ganhar estatística seria um
   péssimo negócio, e a ação `nao-instrumentado` é a regra funcionando.
+- **`ignorados_pelo_git`** — arquivo escrito que o `.gitignore` do projeto
+  ignora. Escrito para ninguém: quem clona não recebe hook nem permissão (D1 →
+  R8). O plano já avisou; aqui é a confirmação. Não dê a instalação por entregue
+  enquanto `.claude/settings.json` e os hooks estiverem nessa lista.
 - **`pendencias`** — leia em voz alta, uma por uma. Ausência declarada é
   requisito (D4 → R10), não rodapé.
 

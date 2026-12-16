@@ -115,12 +115,16 @@ FALSA pnpm lint  (script ausente no package.json)
 OK    pnpm test
 FALSA pnpm typecheck  (script ausente no package.json)
 ---
-verificadas=3 ok=1 falsas=2
+verificadas=3 ok=1 falsas=2 nao_verificadas=0
 ```
 
-Verifica dois tipos de afirmação: script de pacote (`npm run x`, `make y`) e
-caminho executável citado em crase (`./ops/deploy.sh`). Caminho que não existe,
-ou que existe sem bit de execução, conta como falso.
+Lê o `CLAUDE.md` e o `AGENTS.md` da raiz (um só, quando um é link para o
+outro). Verifica script de pacote (`pnpm x`, `npm run x`, `make y`) em crase ou
+em bloco cercado, caminho executável (`./ops/deploy.sh`) — que não existe, ou
+existe sem bit de execução, conta como falso — e caminho do repositório citado
+em crase (`packages/core/`), quando o primeiro segmento existe na raiz. Comando
+que ele não sabe conferir (`npx x`, `go test`, `pnpm --filter`) sai como
+`NAO_VERIFICADA`: lacuna declarada, não "ok".
 
 Sai com código **3** quando há afirmação falsa. O `CLAUDE.md` desta fixture
 prometia `pnpm lint` e `pnpm typecheck`; o `package.json` só tem `test`. O agente

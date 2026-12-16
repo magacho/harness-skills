@@ -75,17 +75,10 @@ fi
 # ------------------------------------------------------------- módulos
 # C6/P7 → R7: os nomes vêm do projeto. Nunca renomeamos para domain/data, nunca
 # comparamos com o template.
-modulos=(); alvos=()
-for parent in modules packages apps libs services src; do
-  [[ -d "$root/$parent" ]] || continue
-  while IFS= read -r d; do
-    [[ -n "$d" ]] || continue
-    find "$d" -type f \( -name '*.ts' -o -name '*.tsx' -o -name '*.js' -o -name '*.jsx' -o -name '*.py' \) \
-      -print -quit 2>/dev/null | grep -q . && modulos+=("${d#"$root"/}")
-  done < <(find "$root/$parent" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | sort)
-  [[ ${#modulos[@]} -gt 0 ]] && { alvos+=("$parent"); break; }
-done
-if [[ ${#modulos[@]} -eq 0 && -d "$root/src" ]]; then modulos+=("src"); alvos+=("src"); fi
+# A regra mora em targets.sh: o audit mede com a mesma (#12).
+tj=$("$here/targets.sh" "$root") || exit 1
+mapfile -t modulos < <(jq -r '.modulos[]' <<<"$tj")
+mapfile -t alvos < <(jq -r '.alvos[]' <<<"$tj")
 [[ ${#alvos[@]} -eq 0 && $modo == retrofit ]] && alvos+=(".")
 
 # ------------------------------------------------------ gates que passam hoje
@@ -184,6 +177,24 @@ pend=()
 [[ "$tc_st" == vermelho ]] && pend+=("typecheck reprova hoje ($tc_cmd). Fica FORA do gate de turno pelo mesmo motivo.")
 [[ "$lint_st" == escreve ]] && pend+=("o script 'lint' corrige em disco (--fix/--write). Não entra no gate em lote (V6 → R2).")
 [[ "$tc_st" == escreve ]] && pend+=("o script 'typecheck' escreve em disco. Não entra no gate em lote (V6 → R2).")
+
+# D1 → R8: o harness vive no repositório para que quem clona receba o mesmo
+# comportamento. Com .claude/ no .gitignore, hooks e permissões ficam só na
+# máquina de quem instalou — e a instalação diria "escrito" do mesmo jeito.
+# Visto em 2 de 6 repositórios de terceiro (#12).
+if jq -e '.harness.claude_dir_ignorado_pelo_git == true' <<<"$stackjson" >/dev/null 2>&1; then
+  pend+=("D1 → R8: o .gitignore deste repositório ignora .claude/. Hooks, permissões e comandos serão escritos mas NÃO versionados: a dupla trava de produção existirá só nesta máquina. Libere ao menos .claude/settings.json, .claude/hooks/ e .claude/commands/ no .gitignore (ex.: '!.claude/settings.json') antes de considerar a instalação entregue.")
+fi
+
+# D4 → R10: os gates vigiam os alvos, não a raiz. Código fora deles — o app ao
+# lado de packages/, os adapters ao lado de src/ — fica sem catraca nenhuma, e
+# isso tem de ser dito antes de instalar, não descoberto depois (#12).
+if [[ ${#alvos[@]} -gt 0 && "${alvos[0]}" != "." ]]; then
+  fora=$("$GATE_SIZE" --measure --root "$root" | cut -f2- | awk -F/ 'NF>1{print $1}' \
+         | grep -vxF -f <(printf '%s\n' "${alvos[@]}") | sort | uniq -c | sort -rn \
+         | awk '{printf "%s%s (%s)", (NR>1?", ":""), $2, $1}')
+  [[ -n "$fora" ]] && pend+=("D4 → R10: os gates de fronteira e de tamanho vigiam só ${alvos[*]}. Fica de fora, com código: $fora. Se algum desses é código de produto, acrescente-o a boundary.targets e size.targets em .harness/harness.json e regere o baseline.")
+fi
 
 jq -n \
   --argjson stack "$stackjson" \

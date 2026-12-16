@@ -31,7 +31,10 @@ pm="unknown"
 [[ -f pnpm-lock.yaml ]] && pm="pnpm"
 [[ -f yarn.lock ]] && pm="yarn"
 [[ -f package-lock.json ]] && pm="npm"
-[[ -f bun.lockb ]] && pm="bun"
+[[ -f bun.lockb || -f bun.lock ]] && pm="bun"
+[[ -f uv.lock ]] && pm="uv"
+[[ -f poetry.lock ]] && pm="poetry"
+[[ -f go.mod ]] && pm="go"
 
 # A config de fronteira tem quatro extensões possíveis: o instalador escreve
 # .cjs, o template traz .js. Procurar só uma deixava o audit cego para a própria
@@ -50,6 +53,15 @@ if [[ -f .harness/harness.json ]] && command -v jq >/dev/null 2>&1; then
   hc=$(jq -c '.autonomy_ceiling // null' .harness/harness.json 2>/dev/null || echo null)
 fi
 
+# .claude/ ignorado pelo git é o harness que não chega a ninguém: hooks e
+# permissões ficam só na máquina de quem instalou, e a garantia passa a depender
+# de configuração pessoal (D1). Repositório real tem isso (#12).
+cignorado=false
+if git -c safe.directory='*' rev-parse --is-inside-work-tree >/dev/null 2>&1 \
+   && git -c safe.directory='*' check-ignore -q .claude/settings.json 2>/dev/null; then
+  cignorado=true
+fi
+
 cat <<JSON
 {
   "stack": "$(j "$stack")",
@@ -59,6 +71,7 @@ cat <<JSON
   "harness": {
     "claude_md_root": $(has CLAUDE.md),
     "claude_dir": $(has .claude),
+    "claude_dir_ignorado_pelo_git": $cignorado,
     "settings": $(has .claude/settings.json),
     "hooks": $(has .claude/hooks),
     "agents": $(has .claude/agents),
@@ -73,9 +86,10 @@ cat <<JSON
     "dono": $how,
     "teto_de_autonomia": $hc,
     "adr_dir": $(has docs/adr),
-    "other_agent_configs": $( { [[ -e .cursorrules || -e AGENTS.md || -e .windsurfrules ]] && echo true || echo false; } )
+    "other_agent_configs": $( { [[ -e .cursorrules || -e AGENTS.md || -e .windsurfrules || -e .github/copilot-instructions.md || -e .cursor/rules ]] && echo true || echo false; } )
   },
   "ci": $(has .github/workflows),
-  "claude_md_module_count": $(find . -mindepth 2 -name CLAUDE.md -not -path './node_modules/*' 2>/dev/null | wc -l | tr -d ' ')
+  "claude_md_module_count": $(find . -mindepth 2 -name CLAUDE.md -not -path '*/node_modules/*' 2>/dev/null | wc -l | tr -d ' '),
+  "agents_md_module_count": $(find . -mindepth 2 -name AGENTS.md -not -path '*/node_modules/*' -not -path './.git/*' 2>/dev/null | wc -l | tr -d ' ')
 }
 JSON

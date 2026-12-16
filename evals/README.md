@@ -30,6 +30,7 @@ os mesmos).
 | `70-catraca-tamanho` | grandeza: o número não sobe, `--tighten`, `--rename` |
 | `75-telemetria` | a trilha: registra sem falhar, sem vazar e sem falar; e o leitor não confunde zero com ausência de dado |
 | `80-sem-adaptador` | D4: a lacuna é dita, e a catraca de tamanho continua valendo |
+| `85-terceiros` | achados de repositório de terceiro (#12): `AGENTS.md` e bloco cercado lidos, alcance dos gates dito, `.claude/` ignorado avisado, import de workspace pelo nome no grafo |
 | `90-scaffold` | modo B: nomes do domínio real, baselines vazios, teto absoluto |
 | `95-fumaca` | V9 de ponta a ponta, com a ferramenta de verdade |
 
@@ -53,6 +54,8 @@ defeito que a divisão produziu na primeira tentativa.
 | `nao-merece-harness/` | **eval negativo:** script de uso único. A skill diz não |
 | `ts-com-ciclo/` | **grafo TypeScript** com ciclo, órfão e imports sem extensão |
 | `legado-customizado/` | `.claude/settings.json` escrito à mão: cinco negações, um allow, um hook próprio e uma chave que o harness não conhece. Cada um é um caminho de perda do merge |
+| `terceiro-agents-md/` | `CLAUDE.md` como link para `AGENTS.md`, comandos em bloco cercado, `pnpm install`, binário de dependência, `--filter`, caminho citado sem `./` — duas falsas, três não verificáveis |
+| `monorepo-workspace/` | pacote importado pelo **nome** (`@acme/b`) sem `node_modules`, código fora dos alvos (`app/`) e `.claude` no `.gitignore` |
 | `depcruise-bruto.json` | saída gravada da ferramenta: `normalize` e catraca rodam offline |
 
 ## O que cada eval de instalação prova
@@ -162,7 +165,12 @@ dobro do que aconteceu — foi o primeiro defeito que a suíte pegou.
 
 Antes do primeiro release público (ver `docs/PLAN.md` §7):
 
-- Monorepo com pacotes
-- Repositório com harness de outra ferramenta (`.cursorrules`, `AGENTS.md`)
-- Repositório de terceiro. Harness testado só na casa do autor sempre parece
-  funcionar.
+- ~~Monorepo com pacotes~~ — `monorepo-workspace/` cobre o import pelo nome
+  e o código fora dos alvos; falta um monorepo com `node_modules` instalado e
+  condição de export própria
+- ~~Repositório com harness de outra ferramenta (`AGENTS.md`)~~ — coberto por
+  `terceiro-agents-md/`; `.cursorrules` e `.cursor/rules` só são detectados,
+  não verificados
+- ~~Repositório de terceiro~~ — feito em dezembro de 2026, seis repositórios,
+  relatório em `docs/validacao/terceiros-2026-12.md`. Repita a cada release:
+  o que ele acha é exatamente o que nenhum fixture previu

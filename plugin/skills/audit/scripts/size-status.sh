@@ -36,7 +36,12 @@ if [[ -z "$medidas" ]]; then
   exit 3
 fi
 
-jq -n --arg m "$medidas" --argjson teto "$teto" '
+# O número que o plano mostra, e que a catraca vai congelar, é o dos ALVOS — a
+# mesma regra de targets.sh. O da raiz inteira fica ao lado: a diferença é
+# código que nenhum gate vigia, e isso se diz em voz alta (#12).
+alvos=$("$here/../../install/scripts/targets.sh" "$root" | jq -c '.alvos')
+
+jq -n --arg m "$medidas" --argjson teto "$teto" --argjson alvos "$alvos" '
   ($m | split("\n") | map(select(length > 0) | split("\t"))
       | map({arquivo: .[1], linhas: (.[0] | tonumber)})) as $f
   | ($f | map(.linhas) | sort) as $ls
@@ -48,4 +53,11 @@ jq -n --arg m "$medidas" --argjson teto "$teto" '
       acima_do_teto: ($f | map(select(.linhas > $teto)) | length),
       linhas_acima_do_teto: ($f | map(select(.linhas > $teto) | .linhas) | add // 0),
       piores: ($f | sort_by(-.linhas) | .[0:10]),
+      # Teste grande é god file também, mas a conversa é outra: em 6 de 6
+      # repositórios de terceiro os piores eram, na maioria, arquivos de teste.
+      acima_do_teto_em_teste: ($f | map(select(.linhas > $teto and (.arquivo
+          | test("(^|/)(tests?|__tests__|spec)/|[._-](test|spec)\\.[a-z]+$|_test\\.(go|py)$|(^|/)test_[^/]+\\.py$")))) | length),
+      alvos: $alvos,
+      acima_do_teto_nos_alvos: (if ($alvos | length) == 0 then null else
+          ($f | map(select(.linhas > $teto and (.arquivo as $a | $alvos | any(. as $d | $a | startswith($d + "/"))))) | length) end),
       catraca_obrigatoria: (($f | map(select(.linhas > $teto)) | length) > 0) }'
