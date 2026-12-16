@@ -5,14 +5,35 @@ confiança.
 
 ## [Não lançado]
 
-### Corrigido
+### Corrigido — comandos em duas cópias divergentes (#14)
+- `/plan`, `/review`, `/stats` e `/ship` passam a vir de **uma fonte só**
+  (`assets/commands/`) e de **um instalador só** (`scripts/gen-commands.sh`),
+  chamado pelo `gen-config.sh` (modo A) e pelo `scaffold.sh` (modo B). O
+  template não tem mais cópia própria de nenhum deles.
+- O `/plan` do modo B ganha a família E do `HARNESS.md` §5 (E3, E5, E6, E7): era
+  justamente o projeto novo que recebia a especificação mais fraca.
+- O `/ship` do modo B é gerado como o do modo A e passa a rodar o gate de
+  tamanho, que nunca tinha entrado ali desde 0.2.5.
+- A diferença legítima do `/review` (delegar ao `architect`) virou bloco
+  condicional ao estado real: entra se `.claude/agents/architect.md` existe no
+  repositório, some se não existe.
+
+### Adicionado — o guard genérico que faltou três vezes
+- `validate.sh` reprova cópia de comando nos assets, `ship.md` estático, e
+  instalador que escreva comando fora do `gen-commands.sh`.
+- `validate.sh` reprova **qualquer** nome de arquivo presente em mais de uma
+  árvore de `assets/` sem justificativa declarada em `DUPLICATA_JUSTIFICADA`.
+- Eval `92-comandos`: compara o conjunto instalado nos dois modos e afirma que a
+  diferença é só a esperada.
+
+### Corrigido — o anti-loop desligava o gate (#6)
 - **O anti-loop desligava o gate pelo resto da sessão.** `verify.sh` zerava o
   contador só no caminho verde, e a liberação sai antes dos gates — então,
   depois da primeira liberação, o verde nunca mais era alcançado e toda tarefa
   seguinte da sessão passava sem gate, com o mesmo aviso. A liberação agora zera
   o contador. Achado pelo eval novo, que reprova 8 vezes contra o hook anterior.
 
-### Adicionado
+### Adicionado — evals de V5 e V1 (#6)
 - **`65-anti-loop`** — V5: bloqueia até o teto, libera com aviso em `stderr`,
   zera ao passar e ao liberar, teto lido do `harness.json`, sessões não dividem
   contador; o gate de turno é mudo no verde e no escopo vazio; `cleanup.sh`

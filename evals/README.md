@@ -33,6 +33,7 @@ os mesmos).
 | `75-telemetria` | a trilha: registra sem falhar, sem vazar e sem falar; e o leitor não confunde zero com ausência de dado |
 | `80-sem-adaptador` | D4: a lacuna é dita, e a catraca de tamanho continua valendo |
 | `90-scaffold` | modo B: nomes do domínio real, baselines vazios, teto absoluto |
+| `92-comandos` | os dois modos instalam os comandos da mesma fonte; a diferença é só a derivada do estado |
 | `95-fumaca` | V9 de ponta a ponta, com a ferramenta de verdade |
 
 **Cada caso monta o próprio repositório**, por `legado_instalado <nome>`. Antes

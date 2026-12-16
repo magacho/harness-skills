@@ -131,13 +131,22 @@ done
 echo '[]' > "$root/.harness/baseline.json"
 echo '{}' > "$root/.harness/baseline-size.json"
 
-# O /stats vem dos assets de retrofit, uma cópia só: o template não tem versão
-# própria dele, e não vai ganhar uma — foi assim que o guard-prod do modo B
-# divergiu e ficou com a trava mais fraca.
-if [[ ! -e "$root/.claude/commands/stats.md" ]]; then
-  mkdir -p "$root/.claude/commands"
-  cp "$here/../assets/retrofit/commands/stats.md" "$root/.claude/commands/stats.md"
-  copiados+=(".claude/commands/stats.md")
+# Comandos: a MESMA fonte do modo A (gen-commands.sh). O template não tem cópia
+# própria de /plan, /review, /stats nem /ship, e não vai ganhar: foi assim que o
+# /plan do modo B ficou sem a família E e o /ship sem o gate de tamanho. Roda
+# DEPOIS da cópia do template porque o /review depende do estado — o subagente
+# `architect` já está no disco, então a delegação entra.
+# A lista do /ship é o que o template declara no package.json, os dois gates
+# incluídos. `pnpm boundaries`/`pnpm size` seriam o mesmo gate por outro nome;
+# citamos o script, como no modo A, para os dois /ship lerem igual.
+if cmds=$("$here/gen-commands.sh" "$root" \
+      --verificado "pnpm typecheck" --verificado "pnpm lint" \
+      --verificado ".harness/gate-boundaries.sh" --verificado ".harness/gate-size.sh" \
+      --verificado "pnpm test"); then
+  mapfile -t _e < <(jq -r '.escritos[]' <<<"$cmds"); copiados+=("${_e[@]+"${_e[@]}"}")
+  mapfile -t _p < <(jq -r '.pulados[]' <<<"$cmds");  pulados+=("${_p[@]+"${_p[@]}"}")
+else
+  echo "AVISO: gen-commands.sh falhou; .claude/commands/ ficou incompleto." >&2
 fi
 
 # A trilha se ignora de dentro de `.harness/`, e não pela raiz: o `.gitignore`
