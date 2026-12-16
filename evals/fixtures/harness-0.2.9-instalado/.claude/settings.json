@@ -1,0 +1,82 @@
+{
+  "_harness": {
+    "generated": "0.2.9"
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "${CLAUDE_PROJECT_DIR}/.claude/hooks/on-edit.sh",
+            "timeout": 15,
+            "async": true
+          }
+        ],
+        "matcher": "Edit|Write|NotebookEdit"
+      }
+    ],
+    "PreToolUse": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "${CLAUDE_PROJECT_DIR}/.claude/hooks/guard-prod.sh",
+            "timeout": 10
+          }
+        ],
+        "matcher": "Bash"
+      }
+    ],
+    "SessionEnd": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "${CLAUDE_PROJECT_DIR}/.claude/hooks/cleanup.sh",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "${CLAUDE_PROJECT_DIR}/.claude/hooks/verify.sh",
+            "timeout": 240
+          }
+        ]
+      }
+    ]
+  },
+  "permissions": {
+    "allow": [
+      "Bash(./.harness/gate-boundaries.sh:*)",
+      "Bash(./.harness/gate-size.sh:*)",
+      "Bash(git diff:*)",
+      "Bash(git log:*)",
+      "Bash(git status:*)"
+    ],
+    "deny": [
+      "Bash(*deploy*prd*)",
+      "Bash(*deploy*prod*)",
+      "Bash(*deploy*production*)",
+      "Bash(aws * --profile prd*)",
+      "Bash(aws * --profile prod*)",
+      "Bash(gh release create*)",
+      "Bash(git push --force*)",
+      "Bash(git push -f*)",
+      "Bash(git push*--follow-tags*)",
+      "Bash(git push*--tags*)",
+      "Bash(git tag:*)",
+      "Bash(git update-ref refs/tags*)",
+      "Bash(kubectl * --context *prod*)",
+      "Bash(psql *prd*)",
+      "Read(./**/.env*)",
+      "Read(./**/secrets/**)",
+      "Read(./.env*)"
+    ]
+  }
+}

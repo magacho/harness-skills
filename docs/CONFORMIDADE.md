@@ -8,7 +8,7 @@ Não cria regra. Se divergir de `HARNESS.md`, o `HARNESS.md` manda. Se divergir 
 código, o código manda e esta página está velha — reverifique com
 `./scripts/validate.sh` e `./evals/run.sh` (§7).
 
-Alinhado a `HARNESS.md` v2.2 · scripts do produto v0.3.0 · esta página v1.3
+Alinhado a `HARNESS.md` v2.2 · scripts do produto v0.3.0 · esta página v1.5
 
 ---
 
@@ -54,11 +54,11 @@ não lê a config de lint do projeto. O critério é o mesmo; a confiança, não
 | # | critério (regra) | validação no repositório alvo | tipo | prova no produto |
 |---|---|---|---|---|
 | 1 | `CLAUDE.md` raiz, e todo comando citado executa `C4 → R1` | `audit/scripts/check-claims.sh` extrai `` `pnpm x` ``, `` `npm run x` ``, `` `make x` `` e `` `./caminho` `` do markdown; confere script em `package.json`, alvo em `Makefile`, e existência + bit de execução do caminho. Também lê "subagente `x`" no `CLAUDE.md` e em `.claude/commands/*.md` e exige `.claude/agents/x.md` (embutidos do Claude Code à parte). Exit 3 se houver afirmação falsa. Na instalação, `plan-install.sh` **executa de verdade** `lint` e `typecheck` | **D** | `10-audit-contexto`, `93-agentes`; `validate.sh` aplica C4 ao próprio produto |
-| 2 | `CLAUDE.md` por módulo, com o que importa e o que não importa `C3 → R1,R4` | contagem: `detect-stack.sh → claude_md_module_count`. Conteúdo: `gen-config.sh --fase 3` deriva a linha "hoje importa" do **grafo real** (adaptador → `jq`), e escreve `NÃO APURADO` quando não conseguiu ler o grafo, em vez de afirmar "não importa nada". A linha "o que este módulo faz" fica em branco de propósito | **D** (grafo) + **IA** (semântica) | `50-retrofit`, `90-scaffold` |
+| 2 | `CLAUDE.md` por módulo, com o que importa e o que não importa `C3 → R1,R4` | contagem: `detect-stack.sh → claude_md_module_count`, pela mesma medição de `context-size-status.sh` (C5). Conteúdo: `gen-config.sh --fase 3` deriva a linha "hoje importa" do **grafo real** (adaptador → `jq`), e escreve `NÃO APURADO` quando não conseguiu ler o grafo, em vez de afirmar "não importa nada". A linha "o que este módulo faz" fica em branco de propósito | **D** (grafo) + **IA** (semântica) | `50-retrofit`, `90-scaffold` |
 | 3 | Nenhuma garantia depende de configuração pessoal `D1 → R8` | por construção: gate, adaptador e baselines são escritos em `.harness/**` versionado, e as permissões em `.claude/settings.json` do projeto — nada mora em config de usuário. Em repositório alheio, é leitura (audit §3.1) | **D** (construção) + **IA** (auditoria) | `50-retrofit` (gate e adaptador dentro do repo) |
-| 4 | Hook por edição assíncrono, silencioso, não escreve no contexto `V1 → R9` | por construção: `async: true` no `settings.json`, `on-edit.sh` sempre sai 0, formatador com saída para `/dev/null`; o hook só registra caminho em `/tmp/cc-touched-$sid-$aid.txt` (shard por agente, V2) | **D** (construção); auditoria **IA** | `55-merge-settings` (a entrada `PostToolUse` sobrevive ao merge) |
+| 4 | Hook por edição assíncrono, silencioso, não escreve no contexto `V1 → R9` | por construção: `async: true` no `settings.json`, `on-edit.sh` sempre sai 0, formatador com saída para `/dev/null`; o hook só registra caminho em `/tmp/cc-touched-$sid-$aid.txt` (shard por agente, V2) | **D** (construção); auditoria **IA** | `67-hook-silencioso`: exit 0 e stdout/stderr vazios com formatador que grita e sai 7, formatador ausente, entrada sem `file_path` e sem `harness.json`; `async:true` no `settings.json` instalado. `55-merge-settings` (a entrada `PostToolUse` sobrevive ao merge) |
 | 5 | Gate de turno filtra por arquivos da sessão e bloqueia de verdade `V3,V4 → R2` | `verify.sh` monta `/tmp/cc-scope-$sid.txt` a partir do rastro dos hooks e passa `--scope` aos dois gates, que filtram por `jq` — fronteira por origem **ou** destino, porque um ciclo novo pode ser relatado pela ponta que a sessão não editou. Lint e typecheck rodam no projeto inteiro e têm a **saída** filtrada (`grep -F -f`). Bloqueio é `exit 2` | **D** | `60-catraca-fronteira`, `70-catraca-tamanho` (ambos exercitam `--scope`) |
-| 6 | Guarda anti-loop; contador zera ao passar `V5 → R2` | contador em `/tmp/cc-tries-$sid`, teto lido de `.anti_loop_tries` no `harness.json` (padrão 3); acima disso libera com aviso em `stderr`; `: > "$tries"` no caminho verde; `cleanup.sh` apaga no fim da sessão | **D** | — (lacuna §6.4) |
+| 6 | Guarda anti-loop; contador zera ao passar `V5 → R2` | contador em `/tmp/cc-tries-$sid`, teto lido de `.anti_loop_tries` no `harness.json` (padrão 3); acima disso libera com aviso em `stderr`; `: > "$tries"` no caminho verde **e na liberação** (até 0.3.0 só no verde, e a liberação sai antes dos gates: depois da primeira, toda tarefa seguinte da sessão passava sem gate); `cleanup.sh` apaga no fim da sessão | **D** | `65-anti-loop`: N falhas bloqueiam, a N+1 libera com aviso em `stderr`, o contador zera no verde e na liberação, teto lido do `harness.json`, e o gate é mudo no verde |
 | 7 | **Violação plantada de propósito reprova** `V9 → R3` | `smoke-test.sh` planta um ciclo de import e um arquivo de `teto + 1` linhas, exige `rc = 1` **com** a violação e `rc = 0` **sem**, e remove os arquivos na mesma execução. Exit 3 só quando nenhum dos dois gates pôde ser provado | **D** | `95-fumaca` (com a ferramenta de verdade); `validate.sh` exige que a fumaça cubra os dois gates |
 | 8 | Baseline existe se havia violações, e só encolhe `V7 → R7` | `gen-baseline.sh` recusa (exit 1) se regerar acrescentaria violação; `gate-size.sh --init` recusa se afrouxaria; há exatamente dois caminhos que mexem no baseline sem afrouxá-lo — `--tighten` (o arquivo encolheu, o teto individual acompanha) e `--rename <a> <b>` (move a entrada, mesmo número). `--force` é a escapatória explícita, e existe para que afrouxar exija dizer por escrito por que | **D** | `60-catraca-fronteira`, `70-catraca-tamanho` |
 | 9 | Catraca de tamanho ativa: arquivo acima do teto não cresce `V10 → R4,R7` | `gate-size.sh` conta linha física com `awk 'END{print NR+0}'` (não `wc -l`: arquivo sem newline final ficaria devendo uma linha), baseline `{caminho: linhas}`, comparação `>` por arquivo. Teto 400. Sem ferramenta externa — vale em qualquer stack, inclusive nas que não têm adaptador de fronteira | **D** | `15-audit-dimensao`, `70-catraca-tamanho`; `validate.sh` exige baseline próprio, `--tighten` e recusa que ensina |
@@ -163,12 +163,20 @@ O que o checklist afirma e a implementação ainda não mede:
    antes do hook (P2/A8 → R5) — e o comportamento do casamento de permissão é da
    plataforma, fora do alcance dos evals daqui. O hook cobre a variação
    distraída, que é o caso real.
-3. **C5 (tamanho do `CLAUDE.md`: ~60 linhas na raiz, ~15 no módulo).** Hoje é
-   leitura do modelo, e o oráculo seria o mesmo `awk` que a catraca de tamanho já
-   usa. É o critério mais barato de tornar determinístico.
-4. **V5 (anti-loop) e V1 (hook silencioso)** são determinísticos no código e não
-   têm eval próprio: um `verify.sh` que passasse a falar no caminho verde não
-   reprovaria nada hoje.
+3. ~~**C5 (tamanho do `CLAUDE.md`: ~60 linhas na raiz, ~15 no módulo).**~~
+   **Fechada.** `audit/scripts/context-size-status.sh` mede cada `CLAUDE.md` pelo
+   gate de tamanho (`gate-size.sh --measure --ext md`), com a mesma poda e o mesmo
+   `awk`, e sai 1 com arquivo, linhas, alvo e excesso de cada um que passou.
+   `detect-stack.sh → claude_md_module_count` passou a vir da mesma medição, em vez
+   de um `find` que só podava `node_modules`. Eval: `10-audit-contexto`, sobre o
+   fixture `claude-md-inchado`. O que segue sendo leitura é **qual seção sai** —
+   o número diz que sobra, não o quê.
+4. ~~**V5 (anti-loop) e V1 (hook silencioso)** sem eval próprio.~~ **Fechada** por
+   `65-anti-loop` e `67-hook-silencioso` — e a lacuna cobrou o preço antes: o
+   primeiro eval achou que a liberação do anti-loop não zerava o contador. Como
+   ela sai antes dos gates, o zeramento do caminho verde nunca mais era
+   alcançado, e depois da primeira liberação **todo** turno seguinte da sessão
+   passava sem gate, com o mesmo aviso de sempre.
 5. **G3 (item 19)** depende de leitura, e o roster que ele governa só é instalado
    pela metade (o `architect`, nos dois modos) — a conformidade do item fica com
    quem instalar o revisor de mudança à mão.
@@ -191,6 +199,7 @@ O que o checklist afirma e a implementação ainda não mede:
 No repositório alvo:
 
     <plugin>/skills/audit/scripts/check-claims.sh   .   # C4
+    <plugin>/skills/audit/scripts/context-size-status.sh . # C5
     <plugin>/skills/audit/scripts/size-status.sh    .   # dimensão de V10
     <plugin>/skills/audit/scripts/boundary-status.sh .  # dimensão de V7
     ./.harness/gate-boundaries.sh --json
@@ -202,9 +211,12 @@ motivo** — a mesma regra D4 que a skill cobra dos outros.
 
 ## Histórico
 
-- **1.4** — item 19: o `architect` passa a ser instalado nos dois modos, e a
+- **1.5** — item 19: o `architect` passa a ser instalado nos dois modos, e a
   presença da seção "não repete" e o read-only por permissão ganham eval
   (`93-agentes`). Item 1: `check-claims.sh` também verifica subagente citado.
+- **1.4** — itens 4 e 6 ganham eval (`67-hook-silencioso`, `65-anti-loop`) e a
+  lacuna §6.4 fecha. O item 6 registra o defeito que o eval achou: a liberação
+  do anti-loop não zerava o contador.
 - **1.3** — itens 17 e 18 (V12 e V13, telemetria) entram na tabela e o roster vira
   item 19. A §4 ganha a trilha: a única linha da tabela de gates que **nunca**
   bloqueia, o que é o desenho e não uma limitação. Lacuna §6.6 registra a

@@ -5,6 +5,24 @@ confiança.
 
 ## [Não lançado]
 
+### Adicionado — migração entre versões tem eval (#10)
+- **`evals/fixtures/harness-0.2.9-instalado/`** — harness completo *gerado pela
+  0.2.9 de verdade* (o `gen-config.sh` e o `gen-baseline.sh` daquela versão, sobre
+  uma cópia de `legado-com-ciclos` com um arquivo acima do teto), com dois
+  arquivos gerados editados à mão depois. Até aqui a idempotência só era medida
+  na mesma versão, e o caminho "nosso, versão velha, intocado → reescreve" nunca
+  tinha rodado com marca realmente antiga.
+- **`57-migracao`** — reinstalar por cima atualiza o que é nosso e intocado,
+  preserva o editado, relata cada pulo (D3 → R10), não afrouxa baseline
+  preexistente (V7 → R7) e `/harness:version` acusa a divergência.
+
+### Corrigido
+- **A config de fronteira gerada nunca migrava.** O `.dependency-cruiser.cjs`
+  era pulado só por existir, mesmo levando a nossa marca: o teste de existência
+  não distinguia a config do harness da do projeto, e a gerada por uma versão
+  anterior ficava congelada para sempre. Agora a que tem marca passa por
+  `write_marked` — reescrita se intocada, pulada e relatada se editada. Config
+  sem marca continua sendo do projeto e continua intocada.
 ### Corrigido — comandos em duas cópias divergentes (#14)
 - `/plan`, `/review`, `/stats` e `/ship` passam a vir de **uma fonte só**
   (`assets/commands/`) e de **um instalador só** (`scripts/gen-commands.sh`),
@@ -49,6 +67,39 @@ confiança.
 - Eval `93-agentes`; `validate.sh` reprova cópia do agente no template, agente
   com ferramenta de escrita, vocabulário de template no asset e instalador que
   escreva comando antes de agente.
+
+### Adicionado — C5 medido no repositório alvo
+- **`audit/scripts/context-size-status.sh`** — mede as linhas de cada `CLAUDE.md`
+  (raiz ~60, módulo ~15; `.claude/CLAUDE.md` conta como raiz) e sai 1 listando
+  arquivo, linhas, alvo e excesso de cada um que passou. Era leitura do modelo:
+  `detect-stack.sh` só contava quantos `CLAUDE.md` de módulo existiam. A
+  varredura é a do gate de tamanho (`gate-size.sh --measure --ext md`), não um
+  terceiro `find` — um `CLAUDE.md` em `dist/` não é contexto do agente.
+- O relatório do audit ganhou a seção *Tamanho do contexto (C5)*: o excesso é
+  achado com arquivo e número, e vai para *Remover*.
+
+### Corrigido — contagem de CLAUDE.md de módulo
+- `detect-stack.sh → claude_md_module_count` contava `CLAUDE.md` dentro de
+  `dist/`, `build/`, `.next/`… — o `find` próprio só podava `node_modules`. Agora
+  vem da mesma medição.
+
+### Corrigido — o anti-loop desligava o gate (#6)
+- **O anti-loop desligava o gate pelo resto da sessão.** `verify.sh` zerava o
+  contador só no caminho verde, e a liberação sai antes dos gates — então,
+  depois da primeira liberação, o verde nunca mais era alcançado e toda tarefa
+  seguinte da sessão passava sem gate, com o mesmo aviso. A liberação agora zera
+  o contador. Achado pelo eval novo, que reprova 8 vezes contra o hook anterior.
+
+### Adicionado — evals de V5 e V1 (#6)
+- **`65-anti-loop`** — V5: bloqueia até o teto, libera com aviso em `stderr`,
+  zera ao passar e ao liberar, teto lido do `harness.json`, sessões não dividem
+  contador; o gate de turno é mudo no verde e no escopo vazio; `cleanup.sh`
+  apaga contador, escopo e rastro (inclusive shard de subagente) só da sessão.
+- **`67-hook-silencioso`** — V1: `on-edit.sh` sai 0 com stdout e stderr vazios,
+  inclusive com formatador que grita nos dois canais e sai 7, formatador
+  inexistente, entrada sem `file_path`, stdin que não é JSON e sem
+  `harness.json`; `async:true` no `settings.json` instalado.
+- Fecha a lacuna §6.4 do `CONFORMIDADE.md`.
 
 ## [0.3.0] — 2026-08-27
 
