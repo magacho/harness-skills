@@ -29,6 +29,20 @@ Data: <data> · Stack: <stack> · Layout: <layout> · Adaptador: <adaptador>
 <Saída de check-claims.sh. Se houver alguma, este é o primeiro item a corrigir:
 o agente confia nelas e erra com confiança.>
 
+## Instruções de outras ferramentas
+
+<Uma linha por item de `instrucoes_de_outras_ferramentas`: arquivo, ferramenta,
+relação, e o que fazer. Se a lista vier vazia, diga "nenhuma".
+
+| arquivo | ferramenta | o Claude lê? | achados | proposta |
+|---|---|---|---|---|
+
+`paralelo` → não; `importado`/`mesmo-arquivo` → sim, como parte do `CLAUDE.md`;
+`substitui-claude-md` → sim, **no lugar** dele — e a instalação muda isso.
+Achados: as `FALSA` e `DIVERGE` daquele arquivo e as contradições lidas. A
+proposta é sempre da pessoa decidir (ADR 0003): corrigir, importar ou manter
+separado. Nunca "apagar" por existir.>
+
 ## Tamanho do contexto (C5)
 
 <Saída de context-size-status.sh. Um achado por linha de `acima_do_alvo`, com o
