@@ -1,0 +1,78 @@
+name: claude-review
+# Revisão automática de PR por um modelo diferente do que escreve os PRs.
+# Os PRs deste repositório são escritos por sessões Opus; quem revisa aqui é
+# Sonnet, para que a revisão não compartilhe os mesmos pontos cegos do autor.
+#
+# Precisa de um destes secrets em Settings > Secrets and variables > Actions >
+# Repository secrets (não em Environments, Codespaces, Dependabot nem Variables):
+#   ANTHROPIC_API_KEY        chave da API (console.anthropic.com), cobrada por uso;
+#   CLAUDE_CODE_OAUTH_TOKEN  gerado com `claude setup-token`, usa a assinatura.
+# A chave nunca entra no código: só o nome do secret aparece aqui.
+#
+# PRs vindos de fork não recebem secrets em `pull_request`, então neles este
+# job falha sem expor nada. Rascunhos são pulados; a revisão roda quando o PR
+# sai de rascunho e a cada push depois disso.
+#
+# Para pedir revisão de novo (ou num PR aberto antes deste workflow existir),
+# aplique o rótulo `claude-review` ao PR. Só esse rótulo dispara; os outros não.
+on:
+  pull_request:
+    types: [opened, synchronize, ready_for_review, reopened, labeled]
+
+jobs:
+  review:
+    if: >-
+      github.event.pull_request.draft == false &&
+      (github.event.action != 'labeled' || github.event.label.name == 'claude-review')
+    # No job, não no workflow: assim um rótulo qualquer (job pulado) não
+    # cancela uma revisão em andamento.
+    concurrency:
+      group: claude-review-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      pull-requests: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 1
+
+      - uses: anthropics/claude-code-action@v1
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          track_progress: true
+          prompt: |
+            REPO: ${{ github.repository }}
+            PR NUMBER: ${{ github.event.pull_request.number }}
+
+            Revise este pull request. Escreva em português do Brasil.
+
+            O repositório é o plugin `harness` para Claude Code: skills,
+            hooks em shell, scripts de auditoria e documentos em PT-BR
+            (INTENT -> HARNESS -> PLAN, mais CONFORMIDADE.md). Leia
+            CONTRIBUTING.md e os documentos em docs/ que o diff tocar antes
+            de opinar.
+
+            Procure, nesta ordem:
+            - bugs de correção: hooks e scripts que decidem errado, falham
+              em silêncio, dependem de ambiente (root, rede, versão do
+              runner) ou deixam estado sujo;
+            - regra do HARNESS ou da CONFORMIDADE que o diff quebra, ou
+              número/afirmação nos docs que nenhum eval ou fixture sustenta;
+            - mudança de comportamento sem eval correspondente em evals/;
+            - CHANGELOG e versão fora de sincronia com o que mudou;
+            - segurança: segredo em código, comando montado com entrada
+              não confiável.
+
+            Use comentários inline (mcp__github_inline_comment__create_inline_comment)
+            para problemas em linhas específicas. No fim, publique um único
+            comentário de resumo com `gh pr comment`: veredito em uma linha,
+            depois os achados por gravidade. Não comente estilo nem elogie;
+            se não houver nada relevante, diga só isso.
+          claude_args: |
+            --model claude-sonnet-5-5
+            --allowedTools "mcp__github_inline_comment__create_inline_comment,Bash(gh pr comment:*),Bash(gh pr diff:*),Bash(gh pr view:*)"
