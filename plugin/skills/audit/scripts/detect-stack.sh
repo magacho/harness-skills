@@ -32,7 +32,10 @@ pm="unknown"
 [[ -f pnpm-lock.yaml ]] && pm="pnpm"
 [[ -f yarn.lock ]] && pm="yarn"
 [[ -f package-lock.json ]] && pm="npm"
-[[ -f bun.lockb ]] && pm="bun"
+[[ -f bun.lockb || -f bun.lock ]] && pm="bun"
+[[ -f uv.lock ]] && pm="uv"
+[[ -f poetry.lock ]] && pm="poetry"
+[[ -f go.mod ]] && pm="go"
 
 # A config de fronteira tem quatro extensões possíveis: o instalador escreve
 # .cjs, o template traz .js. Procurar só uma deixava o audit cego para a própria
@@ -59,6 +62,15 @@ if [[ -f .harness/harness.json ]] && command -v jq >/dev/null 2>&1; then
   hc=$(jq -c '.autonomy_ceiling // null' .harness/harness.json 2>/dev/null || echo null)
 fi
 
+# .claude/ ignorado pelo git é o harness que não chega a ninguém: hooks e
+# permissões ficam só na máquina de quem instalou, e a garantia passa a depender
+# de configuração pessoal (D1). Repositório real tem isso (#12).
+cignorado=false
+if git -c safe.directory='*' rev-parse --is-inside-work-tree >/dev/null 2>&1 \
+   && git -c safe.directory='*' check-ignore -q .claude/settings.json 2>/dev/null; then
+  cignorado=true
+fi
+
 # Instrução de agente de outra ferramenta é achado NOMEADO, não booleano: o
 # relatório precisa dizer qual arquivo, de qual ferramenta, e se o Claude o lê
 # (ADR 0003). A lista e a classificação moram em outras-ferramentas.sh.
@@ -81,6 +93,7 @@ cat <<JSON
   "harness": {
     "claude_md_root": $(has CLAUDE.md),
     "claude_dir": $(has .claude),
+    "claude_dir_ignorado_pelo_git": $cignorado,
     "settings": $(has .claude/settings.json),
     "hooks": $(has .claude/hooks),
     "agents": $(has .claude/agents),
@@ -99,6 +112,7 @@ cat <<JSON
   },
   "instrucoes_de_outras_ferramentas": $outras,
   "ci": $(has .github/workflows),
-  "claude_md_module_count": $cmods
+  "claude_md_module_count": $cmods,
+  "agents_md_module_count": $(find . -mindepth 2 -name AGENTS.md -not -path '*/node_modules/*' -not -path './.git/*' 2>/dev/null | wc -l | tr -d ' ')
 }
 JSON

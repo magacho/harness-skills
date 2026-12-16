@@ -1,0 +1,12 @@
+{
+  "name": "terceiro-agents-md",
+  "private": true,
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "fix": "eslint --fix ."
+  },
+  "devDependencies": {
+    "vitest": "^3.0.0"
+  }
+}

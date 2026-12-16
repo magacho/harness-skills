@@ -69,11 +69,35 @@ fi
 
 viol=$("$adapter" normalize <<<"$bruto") || { echo "NAO_MEDIDO: normalize falhou." >&2; exit 3; }
 
+# Quantos imports de pacote do próprio workspace ficaram sem resolver. Com os
+# links ausentes o aviso acima já disse a causa; com os links presentes ainda
+# sobra o caso da condição de export própria (excalidraw: `excalidraw-source`),
+# em que a aresta continua fora do grafo. O número diz o tamanho do piso (#12).
+nomes=$(jq -r '.modulos[]' <<<"$modjson" | while IFS= read -r m; do
+          jq -r '.name // empty' "$root/$m/package.json" 2>/dev/null
+        done | jq -R . | jq -s 'map(select(length>0))')
+cegos=$(jq --argjson ws "$nomes" '
+  [ .modules[]? | (.dependencies // [])[] | select(.couldNotResolve == true) | .module
+    | select(. as $s | $ws | any(. as $n | $s == $n or ($s | startswith($n + "/")))) ] | length' <<<"$bruto")
+if [[ "${cegos:-0}" -gt 0 ]] && jq -e '.workspaces.resolvidos' <<<"$modjson" >/dev/null; then
+  echo "GRAFO_PARCIAL: $cegos import(s) de pacote do workspace seguem sem resolver mesmo com os links." >&2
+  echo "Causa provável: condição de export própria. Ciclo entre pacotes não aparece." >&2
+fi
+
+# Código fora dos alvos não entra no grafo nem na catraca. Dito, não omitido.
+fora=$("$here/../../install/assets/gate/size.sh" --measure --root "$root" 2>/dev/null \
+       | cut -f2- | awk -F/ 'NF>1{print $1}' | grep -vxF -f <(printf '%s\n' "${alvos[@]}") \
+       | sort | uniq -c | jq -R 'capture("^ *(?<n>[0-9]+) (?<d>.+)$") | {(.d): (.n|tonumber)}' \
+       | jq -s 'add // {}')
+
 jq -n \
   --argjson alvos "$(printf '%s\n' "${alvos[@]}" | jq -R . | jq -s .)" \
   --argjson viol "$viol" \
+  --argjson cegos "${cegos:-0}" --argjson fora "${fora:-{\}}" \
   '{
      alvos: $alvos,
+     fora_do_grafo: $fora,
+     imports_internos_nao_resolvidos: $cegos,
      violacoes: ($viol | length),
      por_regra: ($viol | group_by(.regra) | map({(.[0].regra): length}) | add // {}),
      catraca_obrigatoria: (($viol | length) > 0)

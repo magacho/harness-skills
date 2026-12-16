@@ -198,6 +198,31 @@ adoção: quem hesita em instalar hesita porque não sabe como sair.
   `WORKSPACES_SEM_LINKS` e trata a contagem como piso.
 - **`42-monorepo`** e o fixture `monorepo-ts/` — formato 2 do `PLAN.md` §7.
 
+### Corrigido — contato com repositório de terceiro (#12)
+Seis repositórios open-source (excalidraw, hono, trpc, zod, flask, cobra);
+relatório em `docs/validacao/terceiros-2026-12.md`, evals em `88-terceiros`.
+- **`gen-config.sh` fase 3 escrevia afirmação falsa** no `CLAUDE.md` de módulo
+  de monorepo: pacote do workspace importado pelo nome não resolve sem
+  `node_modules`, e o módulo saía como "não importa nenhum outro módulo". O
+  import cru agora casa com o `name` do `package.json` de cada módulo.
+- **`check-claims.sh`** lê `AGENTS.md` (e `CLAUDE.md` que é link para ele),
+  comando em bloco cercado e caminho do repositório citado sem `./`; para de
+  acusar `pnpm install`, binário de dependência e `--filter`; e conta à parte,
+  como `NAO_VERIFICADA`, o que não sabe conferir — antes isso era silêncio ou
+  `SEM_AFIRMACOES`.
+- **Alvos numa regra só** (`audit/scripts/module-targets.sh`, de #29, agora usado também pelo `size-status`): audit e plano davam
+  números diferentes de god file para o mesmo repositório.
+
+### Adicionado
+- Pendência D4 no plano com o código que fica fora dos alvos dos gates;
+  `fora_do_grafo` e `imports_internos_nao_resolvidos` (`GRAFO_PARCIAL`) no
+  `boundary-status`; `acima_do_teto_nos_alvos` e `acima_do_teto_em_teste` no
+  `size-status`.
+- `.claude/` ignorado pelo git: `detect-stack` (`claude_dir_ignorado_pelo_git`),
+  pendência D1 no plano e `ignorados_pelo_git` na fase 1.
+- `detect-stack`: gerenciador `uv`, `poetry`, `go`, `bun.lock`;
+  `.github/copilot-instructions.md` e `.cursor/rules`; `agents_md_module_count`.
+
 ## [0.3.0] — 2026-08-27
 
 O harness instalava quatro hooks e dois gates, e **nenhum deixava rastro**. O

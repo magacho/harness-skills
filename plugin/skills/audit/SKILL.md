@@ -54,6 +54,25 @@ workspaces e faltam os links dos pacotes em `node_modules/`, o script avisa `WOR
 `stderr`: import por nome de pacote fica sem resolver, e a contagem é um **piso**.
 Diga isso no relatório junto do número.
 
+Os dois scripts acima também dizem **o alcance** do que mediram, e isso vai ao
+relatório (D4):
+
+- `alvos` e `fora_do_grafo` — os gates vigiam só os alvos. Diretório com código
+  fora deles (o app ao lado de `packages/`) não tem catraca nenhuma.
+- `imports_internos_nao_resolvidos` > 0 — quantos imports de pacote do
+  workspace ficaram fora do grafo. Com os links presentes e o número ainda
+  acima de zero, o script avisa `GRAFO_PARCIAL`: condição de export própria.
+  `violacoes` é piso, não total.
+- `acima_do_teto_nos_alvos` é o número que o plano mostra e a catraca congela;
+  `acima_do_teto` é da raiz inteira. `acima_do_teto_em_teste` separa o arquivo
+  de teste — a conversa sobre ele é outra.
+
+`check-claims.sh` lê `CLAUDE.md` **e** `AGENTS.md`, e verifica comando em crase,
+comando em bloco cercado e caminho do repositório citado em crase. O que tem
+cara de comando mas não pode ser conferido (`npx x`, `go test`, `pnpm --filter`)
+sai como `NAO_VERIFICADA` e é contado em `nao_verificadas`: relate como lacuna,
+nunca como "ok".
+
 `telemetry-status.sh` responde o que nenhuma leitura de arquivo responde: **o
 que os hooks efetivamente pegaram**. Ele não reimplementa nada — chama o mesmo
 leitor da trilha que o repositório instalado usa (`stats.sh --root`), e por isso
@@ -140,7 +159,9 @@ com o arquivo e a frase que não fecha).
   `bypassPermissions`, metade da configuração de permissão é decoração
 - Segredo versionado ou legível (A5)
 - Permissões ausentes ou permissivas demais
-- Garantia dependendo de configuração pessoal (D1)
+- Garantia dependendo de configuração pessoal (D1) — inclusive
+  `claude_dir_ignorado_pelo_git: true`: `.claude/` no `.gitignore` faz hook e
+  permissão existirem só na máquina de quem os escreveu
 
 ### 4. Parâmetros ausentes
 
