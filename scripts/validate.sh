@@ -151,6 +151,51 @@ grep -q "Bash(git tag:\*)" plugin/skills/install/scripts/gen-config.sh \
 [[ -f evals/cases/05-guard-prod.sh ]] \
   || err "a trava de produção não tem eval — V9 aplicado a A2"
 
+echo "→ comando mora em um lugar só, e a diferença entre modos é gerada (#14)"
+# Terceira aparição da mesma classe: varredura (0.2.7), hooks (0.2.8), comandos.
+# O /plan do modo B ficou sem a família E e o /ship sem o gate de tamanho porque
+# cada modo tinha a sua cópia. Agora há UMA fonte e UM instalador.
+IA=plugin/skills/install/assets
+GC=plugin/skills/install/scripts/gen-commands.sh
+[[ -x $GC ]] || err "gen-commands.sh ausente: os modos voltam a instalar comando cada um do seu jeito"
+for c in plan review stats; do
+  [[ -f $IA/commands/$c.md ]] || err "comando $c.md ausente da fonte única"
+done
+while IFS= read -r b; do
+  n=$(find $IA -path '*commands/*' -name "$b" | wc -l)
+  [[ "$n" -eq 1 ]] || err "há $n cópias do comando $b nos assets — política duplicada diverge"
+done < <(find $IA -path '*commands/*' -name '*.md' -printf '%f\n' | sort -u)
+# /ship é gerado do estado: um ship.md estático é instrução que envelhece.
+[[ -z "$(find $IA -name ship.md)" ]] || err "há ship.md estático nos assets: o /ship é gerado"
+for f in gen-config.sh scaffold.sh; do
+  grep -q 'gen-commands.sh' plugin/skills/install/scripts/$f \
+    || err "$f não instala comandos pelo instalador único"
+  grep -qE 'assets/[a-z/]*commands/|>[[:space:]]*"\$root/\.claude/commands/' plugin/skills/install/scripts/$f \
+    && err "$f escreve comando por conta própria, fora do gen-commands.sh"
+done
+# A família E do HARNESS.md §5 tem de estar no /plan que os DOIS modos recebem.
+for regra in 'em lote' 'default proposto' 'deixarem de mudar' 'premissas assumidas' \
+             'critério' 'Não re-interrogue'; do
+  grep -q "$regra" $IA/commands/plan.md || err "o /plan perdeu a regra da família E: '$regra'"
+done
+# Divergência legítima só existe como bloco condicional ao estado real.
+grep -q 'se-instalado: .claude/agents/architect.md' $IA/commands/review.md \
+  || err "o /review delega ao architect sem condicionar à instalação do agente"
+grep -q 'gate-size.sh' plugin/skills/install/scripts/scaffold.sh \
+  && grep -q -- '--verificado ".harness/gate-size.sh"' plugin/skills/install/scripts/scaffold.sh \
+  || err "o /ship do modo B não cita o gate de tamanho"
+
+echo "→ nenhum asset existe em duas árvores sem justificativa declarada"
+# O guard genérico que faltou nas três vezes: em vez de descobrir a próxima cópia
+# por acidente num repositório de alguém, reprova qualquer nome de arquivo que
+# apareça em mais de uma árvore de assets. Exceção só com motivo escrito aqui.
+DUPLICATA_JUSTIFICADA=()
+while IFS= read -r b; do
+  printf '%s\n' "${DUPLICATA_JUSTIFICADA[@]+"${DUPLICATA_JUSTIFICADA[@]}"}" | grep -qxF "$b" && continue
+  arvores=$(for d in "$IA"/*/; do find "$d" -type f -name "$b" -print -quit | grep -q . && basename "$d"; done | paste -sd' ')
+  err "$b existe em mais de uma árvore de assets ($arvores) — uma fonte só, ou justifique em DUPLICATA_JUSTIFICADA"
+done < <(for d in "$IA"/*/; do find "$d" -type f -printf '%f\n' | sort -u; done | sort | uniq -d)
+
 echo "→ varredura de arquivo-fonte mora em um lugar só"
 GS=plugin/skills/install/assets/gate/size.sh
 grep -q -- '--measure' $GS || err "o gate não expõe --measure: os consumidores voltam a reimplementar find"
@@ -250,10 +295,8 @@ for f in gen-config.sh scaffold.sh; do
   grep -q 'stats.sh:\*' plugin/skills/install/scripts/$f \
     || err "$f não libera ./.harness/stats.sh nas permissões — o leitor pediria prompt"
 done
-[[ -f plugin/skills/install/assets/retrofit/commands/stats.md ]] \
+[[ -f plugin/skills/install/assets/commands/stats.md ]] \
   || err "comando /stats ausente"
-n=$(find plugin/skills/install/assets -name 'stats.md' | wc -l)
-[[ "$n" -eq 1 ]] || err "há $n cópias de stats.md nos assets — política duplicada diverge"
 [[ -f evals/cases/75-telemetria.sh ]] || err "a telemetria não tem eval (V9 aplicado a V12)"
 # O leitor é UM. O audit e o comando da máquina chamam `stats.sh --root` em vez
 # de reimplementar o jq — foi a lista de poda em três cópias que fez o plano
