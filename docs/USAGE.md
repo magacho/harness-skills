@@ -89,6 +89,7 @@ A skill roda quatro coletas mecânicas e interpreta o resultado.
     "adr_dir": false,
     "other_agent_configs": false
   },
+  "instrucoes_de_outras_ferramentas": [],
   "ci": false,
   "claude_md_module_count": 0
 }
@@ -101,8 +102,10 @@ Num repositório que **já tem** o harness, os mesmos campos respondem se a
 instalação está inteira: `harness_dir`, `gate`, `baseline`, `versao`, `dono` e
 `teto_de_autonomia`. `baseline_nativo` é campo à parte de propósito — encontrar
 o baseline da própria ferramenta significa catraca delegada ao mecanismo dela,
-que é o que a regra V8 proíbe. `other_agent_configs` é o que abre a lista de
-**remover**: `.cursorrules` e `AGENTS.md` conectados e não usados.
+que é o que a regra V8 proíbe. `instrucoes_de_outras_ferramentas` lista `AGENTS.md`,
+`.cursorrules` e afins, cada um com a relação que tem com o `CLAUDE.md` — se o
+Claude o lê, o importa, ou se ele corre em paralelo. Não é lista de remover: é
+instrução de outra ferramenta, e o audit relata e propõe (ADR 0003).
 
 ### 3.2 As afirmações são verdadeiras? (regra C4)
 

@@ -145,6 +145,12 @@ grafo real (C6, P7 → R7).
   deixa a proposta em `.harness/CLAUDE.md.proposto`. **Faça o merge com a pessoa,
   item a item** — e comece pelas afirmações falsas que o audit encontrou, que são
   o achado mais barato de corrigir e o mais caro de deixar (C4 → R1).
+- **Instrução de outra ferramenta** (`AGENTS.md`, `.cursorrules`, ...) não é
+  tocada pelos scripts — nem convertida, nem importada, nem apagada (ADR 0003).
+  O plano traz uma pendência por arquivo; leia-a com a pessoa **antes** do ok.
+  Quando o `AGENTS.md` é hoje o que o Claude lê (não havia `CLAUDE.md`), criar o
+  `CLAUDE.md` o tira de cena: ofereça acrescentar `@AGENTS.md` ao `CLAUDE.md`
+  gerado, e só faça com o sim dela.
 - Complete a linha "o que este módulo faz" de cada módulo. O gerador não sabe;
   você, depois de ler o código, sabe.
 

@@ -184,6 +184,16 @@ pend=()
 [[ "$tc_st" == vermelho ]] && pend+=("typecheck reprova hoje ($tc_cmd). Fica FORA do gate de turno pelo mesmo motivo.")
 [[ "$lint_st" == escreve ]] && pend+=("o script 'lint' corrige em disco (--fix/--write). Não entra no gate em lote (V6 → R2).")
 [[ "$tc_st" == escreve ]] && pend+=("o script 'typecheck' escreve em disco. Não entra no gate em lote (V6 → R2).")
+# Instrução de outra ferramenta (ADR 0003): a instalação não converte, não
+# importa e não apaga. Diz em voz alta o que a escrita do CLAUDE.md muda.
+while IFS=$'\t' read -r of_arq of_ferr of_rel; do
+  case "$of_rel" in
+    substitui-claude-md)
+      pend+=("ADR 0003: $of_arq é hoje o que o Claude Code lê, porque não há CLAUDE.md. A fase 3 cria um CLAUDE.md e o $of_arq DEIXA DE SER LIDO pelo Claude — o comportamento muda sem nenhum aviso no repositório. Antes de confirmar, decida com a pessoa: o CLAUDE.md gerado importa @$of_arq, ou o conteúdo é reconciliado à mão. O $of_arq não é tocado.") ;;
+    paralelo)
+      pend+=("ADR 0003: $of_arq ($of_ferr) é instrução paralela — outra ferramenta lê, o Claude não. A instalação não o toca. Contradição entre ele e o CLAUDE.md faz o mesmo código obedecer a duas regras: o audit mostra onde, e consolidar é decisão da pessoa.") ;;
+  esac
+done < <(jq -r '.instrucoes_de_outras_ferramentas[]? | [.arquivo, .ferramenta, .relacao] | @tsv' <<<"$stackjson")
 
 jq -n \
   --argjson stack "$stackjson" \

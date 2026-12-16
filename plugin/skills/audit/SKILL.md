@@ -23,7 +23,7 @@ com leitura manual: menos confiável e não reproduzível entre execuções.
 
 ```bash
 ./scripts/detect-stack.sh <repo>       # stack, layout, harness existente → JSON
-./scripts/check-claims.sh <repo>       # regra C4: as afirmações são verdadeiras?
+./scripts/check-claims.sh <repo>       # regra C4: as afirmações são verdadeiras? (CLAUDE.md e AGENTS.md & cia.)
 ./scripts/boundary-status.sh <repo>    # grafo e dimensão do baseline
 ./scripts/size-status.sh <repo>        # god files: mediana, p95, quantos acima do teto
 ./scripts/telemetry-status.sh <repo>   # a trilha: existe? liga? o que registrou? (V12)
@@ -83,6 +83,33 @@ Leia o `CLAUDE.md` raiz e os de módulo. Avalie contra as regras C:
 - **P1** — cada seção muda comportamento do agente? O que não muda, sai
 - **C3** — cada módulo declara o que importa e o que nunca importa?
 
+### 2.1. Instrução de outra ferramenta
+
+`detect-stack.sh → instrucoes_de_outras_ferramentas` lista `AGENTS.md`,
+`.cursorrules`, `.cursor/rules/*`, `.github/copilot-instructions.md`,
+`.windsurfrules`, `.clinerules` e `GEMINI.md`, cada um com a `relacao` que tem
+com o `CLAUDE.md`. Decisão de produto em `docs/adr/0003-instrucao-de-outra-ferramenta.md`:
+**relatar e propor, nunca converter.**
+
+- **`paralelo`** — o Claude não lê; a outra ferramenta lê. Leia os dois e
+  compare: comando, gerenciador, convenção, seção "Nunca". O `check-claims.sh`
+  já acusou o que é mecânico (`FALSA` por arquivo, `DIVERGE` de gerenciador, com
+  o lockfile como desempate); o resto é leitura, e cada contradição vai para
+  *Corrigir* com as duas frases lado a lado.
+- **`substitui-claude-md`** — não há `CLAUDE.md`, e o Claude Code lê o
+  `AGENTS.md` no lugar. Ele **é** o contexto: aplique C1–C5 a ele. E diga no
+  relatório que instalar o harness cria um `CLAUDE.md` e o `AGENTS.md` deixa de
+  ser lido, a menos que seja importado.
+- **`importado`** — o `CLAUDE.md` faz `@arquivo`. Uma fonte só para o Claude;
+  contradição entre os dois é contradição interna do contexto.
+- **`mesmo-arquivo`** — link simbólico. Nada a reconciliar.
+
+Coexistir é legítimo — o time pode usar duas ferramentas. **Nunca** mande para
+*Remover* só por existir: o arquivo é da outra ferramenta, e apagá-lo quebra o
+time que a usa. Proponha, na ordem: corrigir as falsas e as contradições;
+importar com `@arquivo` quando o conteúdo deve valer para o Claude também;
+manter separado quando são instruções de fato diferentes.
+
 ### 3. Tamanho e responsabilidade
 
 O que `size-status.sh` mede é arquivo. O que interessa é responsabilidade, e isso
@@ -118,7 +145,8 @@ desconhecido tem de aparecer em palavras, não só em número.
 Três listas, nesta ordem:
 
 1. **Remover** — instrução falsa, documentação disfarçada de instrução,
-   ferramenta conectada e não usada
+   ferramenta conectada e não usada. Arquivo de outra ferramenta **não** entra
+   aqui por existir (§2.1)
 2. **Corrigir** — o que existe mas está errado
 3. **Adicionar** — o que falta
 

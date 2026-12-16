@@ -2,6 +2,7 @@
 # Detecta stack, layout e ferramentas do repositório. Read-only.
 # Saída: JSON em stdout.
 set -uo pipefail
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"   # antes do cd: caminho relativo
 root="${1:-.}"; cd "$root" || exit 1
 
 j() { printf '%s' "$1" | sed 's/"/\\"/g'; }
@@ -50,6 +51,19 @@ if [[ -f .harness/harness.json ]] && command -v jq >/dev/null 2>&1; then
   hc=$(jq -c '.autonomy_ceiling // null' .harness/harness.json 2>/dev/null || echo null)
 fi
 
+# Instrução de agente de outra ferramenta é achado NOMEADO, não booleano: o
+# relatório precisa dizer qual arquivo, de qual ferramenta, e se o Claude o lê
+# (ADR 0003). A lista e a classificação moram em outras-ferramentas.sh.
+outras="[]"; tem_outras=false
+if command -v jq >/dev/null 2>&1; then
+  outras=$("$here/outras-ferramentas.sh" . | jq -R -s -c '
+    split("\n") | map(select(length>0) | split("\t")
+      | {arquivo: .[0], ferramenta: .[1], relacao: .[2]})')
+  [[ "$outras" != "[]" ]] && tem_outras=true
+elif [[ -n "$("$here/outras-ferramentas.sh" .)" ]]; then
+  tem_outras=true
+fi
+
 cat <<JSON
 {
   "stack": "$(j "$stack")",
@@ -73,8 +87,9 @@ cat <<JSON
     "dono": $how,
     "teto_de_autonomia": $hc,
     "adr_dir": $(has docs/adr),
-    "other_agent_configs": $( { [[ -e .cursorrules || -e AGENTS.md || -e .windsurfrules ]] && echo true || echo false; } )
+    "other_agent_configs": $tem_outras
   },
+  "instrucoes_de_outras_ferramentas": $outras,
   "ci": $(has .github/workflows),
   "claude_md_module_count": $(find . -mindepth 2 -name CLAUDE.md -not -path './node_modules/*' 2>/dev/null | wc -l | tr -d ' ')
 }
