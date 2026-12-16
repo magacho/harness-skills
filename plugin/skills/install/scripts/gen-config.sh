@@ -458,7 +458,7 @@ fi
 ignorados=()
 if git -C "$root" -c safe.directory='*' rev-parse --is-inside-work-tree >/dev/null 2>&1; then
   for e in ${escritos[@]+"${escritos[@]}"}; do
-    p="${e%% — *}"
+    p="${e%% *}"   # "x (merge)", "x — motivo": o caminho é o primeiro token
     git -C "$root" -c safe.directory='*' check-ignore -q -- "$p" 2>/dev/null && ignorados+=("$p")
   done
 fi

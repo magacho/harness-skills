@@ -16,6 +16,9 @@ t "e o que existe passa"                      "{ $A/check-claims.sh $TA || true;
 t "acha exatamente as 2 falsas"               "{ $A/check-claims.sh $TA || true; } | grep -q 'falsas=2 '"
 t "e sai 3"                                   "$A/check-claims.sh $TA >/dev/null; [ \$? -eq 3 ]"
 t "pnpm install não é afirmação falsa"        "! { $A/check-claims.sh $TA || true; } | grep -q 'pnpm install'"
+# Decisão fixada: npm test/start sem script é FALSA — o padrão do npm sai com erro.
+NT=$W/npm-test; mkdir -p "$NT"; echo '{"scripts":{}}' > "$NT/package.json"; printf -- '- `npm test`\n' > "$NT/CLAUDE.md"
+t "npm test sem script é FALSA"               "{ $A/check-claims.sh $NT || true; } | grep -q '^FALSA npm test'"
 t "binário de dependência não é FALSA"        "{ $A/check-claims.sh $TA || true; } | grep -q '^NAO_VERIFICADA pnpm vitest'"
 t "script de outro pacote não é FALSA"        "{ $A/check-claims.sh $TA || true; } | grep -q '^NAO_VERIFICADA pnpm --filter'"
 t "comando não verificável é declarado (D4)"  "{ $A/check-claims.sh $TA || true; } | grep -q 'nao_verificadas=3'"
@@ -54,6 +57,11 @@ $I/gen-config.sh "$MG" --plan "$W/mono-git.plan.json" --owner "Dona Eval" --fase
 t "instalação lista o que escreveu e o git ignora" \
   "jq -e '.ignorados_pelo_git | index(\".claude/settings.json\") != null' $W/mono-git.f1.json"
 t "e fala D1 em voz alta"                     "jq -e '.aviso | test(\"D1\")' $W/mono-git.f1.json"
+# Reinstalação: settings.json já existe, a entrada vira ".claude/settings.json
+# (merge)" e o sufixo escondia justo o arquivo da dupla trava (revisão do #31).
+$I/gen-config.sh "$MG" --plan "$W/mono-git.plan.json" --owner "Dona Eval" --fase 1 > "$W/mono-git.f1b.json" 2>/dev/null
+t "settings.json mesclado também é acusado" \
+  "jq -e '.ignorados_pelo_git | index(\".claude/settings.json\") != null' $W/mono-git.f1b.json"
 t "sem .gitignore hostil, sem aviso" \
   "cp -a $F/legado-com-ciclos $W/lc-git && git -C $W/lc-git init -q && $I/plan-install.sh $W/lc-git > $W/lc-git.plan.json 2>/dev/null \
   && $I/gen-config.sh $W/lc-git --plan $W/lc-git.plan.json --owner Dona --fase 1 | jq -e 'has(\"ignorados_pelo_git\") | not'"
