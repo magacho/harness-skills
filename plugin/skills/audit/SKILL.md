@@ -24,6 +24,7 @@ com leitura manual: menos confiável e não reproduzível entre execuções.
 ```bash
 ./scripts/detect-stack.sh <repo>       # stack, layout, harness existente → JSON
 ./scripts/check-claims.sh <repo>       # regra C4: as afirmações são verdadeiras? (CLAUDE.md e AGENTS.md & cia.)
+./scripts/context-size-status.sh <repo> # regra C5: linhas de cada CLAUDE.md contra o alvo
 ./scripts/boundary-status.sh <repo>    # grafo e dimensão do baseline
 ./scripts/size-status.sh <repo>        # god files: mediana, p95, quantos acima do teto
 ./scripts/telemetry-status.sh <repo>   # a trilha: existe? liga? o que registrou? (V12)
@@ -79,7 +80,11 @@ Leia o `CLAUDE.md` raiz e os de módulo. Avalie contra as regras C:
 
 - **C1/C4** — afirmações verdadeiras (o script já respondeu; interprete)
 - **C5** — tamanho do próprio `CLAUDE.md`: raiz ~60 linhas, módulo ~15. Acima
-  disso virou documentação. Não confunda com V10, que é tamanho de código
+  disso virou documentação. **O script já mediu**: `context-size-status.sh` sai
+  1 e lista em `acima_do_alvo` cada arquivo com `linhas`, `alvo` e `excesso`.
+  Cada um é achado com arquivo e número, nunca impressão ("o CLAUDE.md parece
+  longo"). O que a leitura acrescenta é **qual seção sai** (P1) — o número diz
+  que sobra, não o quê. Não confunda com V10, que é tamanho de código
 - **P1** — cada seção muda comportamento do agente? O que não muda, sai
 - **C3** — cada módulo declara o que importa e o que nunca importa?
 

@@ -1,0 +1,4 @@
+{
+  "name": "cobranca-legada",
+  "scripts": { "test": "node --test" }
+}

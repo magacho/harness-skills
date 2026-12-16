@@ -43,6 +43,13 @@ Achados: as `FALSA` e `DIVERGE` daquele arquivo e as contradições lidas. A
 proposta é sempre da pessoa decidir (ADR 0003): corrigir, importar ou manter
 separado. Nunca "apagar" por existir.>
 
+## Tamanho do contexto (C5)
+
+<Saída de context-size-status.sh. Um achado por linha de `acima_do_alvo`, com o
+número: `src/cobranca/CLAUDE.md — 22 linhas, alvo 15 (+7)`, e a seção que é
+documentação disfarçada de instrução e por isso sai. Vai para *Remover*. Se
+`estado` for `sem-claude-md`, diga isso — não é "contexto enxuto".>
+
 ## Fronteiras
 
 <Estado do grafo, ciclos, dimensão do baseline. Se não houver adaptador para a
