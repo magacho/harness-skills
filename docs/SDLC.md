@@ -1,7 +1,7 @@
 # SDLC.md — O ciclo de desenvolvimento com o harness, em diagramas
 
-Documento **descritivo e visual**. Mostra por onde uma mudança passa depois que
-o harness está instalado, e por onde o próprio harness passa num repositório.
+Documento **descritivo e visual**, com os diagramas em Mermaid. Mostra por onde
+uma mudança passa depois que o harness está instalado, e por onde o próprio harness passa num repositório.
 Não cria regra: cada passo aponta para a regra de `HARNESS.md` que o sustenta.
 
 Se divergir do código, o código manda e esta página está velha. Alinhado a
@@ -18,7 +18,30 @@ Se divergir do código, o código manda e esta página está velha. Alinhado a
 
 ## 1. O ciclo de uma mudança
 
-![Swimlane: pessoa pede e aprova o plano, agente implementa, o gate de fim de turno devolve o erro até passar, CI e merge humano](sdlc/ciclo-de-uma-mudanca.svg)
+```mermaid
+sequenceDiagram
+    actor P as Pessoa
+    participant A as Agente
+    participant H as Harness
+    participant CI
+    P->>A: pede a mudança
+    A->>A: /plan: premissas e critério de aceitação
+    A->>P: plano
+    P->>A: aprovado
+    loop até o gate passar, ou o anti-loop liberar
+        A->>H: Edit / Write
+        H-->>H: on-edit.sh registra e formata, mudo
+        A->>H: fim do turno (hook Stop)
+        H->>H: verify.sh roda os gates nos arquivos da sessão
+        H-->>A: exit 2 com o erro, se algo novo reprova
+    end
+    A->>A: /review e /ship
+    A->>CI: abre o PR
+    CI->>CI: os mesmos gates
+    CI->>P: verde
+    P->>P: merge, decisão humana
+    Note over A,H: em toda tool call: permissions.deny + guard-prod.sh
+```
 
 | etapa | quem | o que acontece | regra |
 |---|---|---|---|
@@ -31,7 +54,7 @@ Se divergir do código, o código manda e esta página está velha. Alinhado a
 | rede final | CI | os mesmos scripts, invocados de outro lugar — não há segunda implementação | P8 → R12 |
 | merge | pessoa | decisão humana. Produção nunca é do agente | A1, A2 → R5 |
 
-Duas coisas acontecem em **toda** etapa e não cabem numa raia: as permissões
+Duas coisas acontecem em **toda** etapa, e por isso o diagrama as deixa numa nota: as permissões
 (`permissions.deny`) e o `guard-prod.sh` barram escrita em produção e leitura de
 `.env` a cada tool call (P2, A2 → R5), e cada decisão de hook vira uma linha na
 trilha que o `/stats` interpreta depois (V12 → R6). É por aí que o ciclo fecha:
@@ -45,7 +68,21 @@ nenhum mede cobertura (`ESTRUTURA.md` §7, proposta em
 
 ## 2. O gate de fim de turno
 
-![Fluxograma do verify.sh: pula sem edição, libera depois de N tentativas, senão roda os gates e devolve exit 2 quando algo novo reprova](sdlc/gate-de-turno.svg)
+```mermaid
+flowchart TD
+    S(["Agente conclui o turno<br/>hook Stop"]) --> E{"Editou algo<br/>nesta sessão?"}
+    E -- não --> F(["Turno encerra<br/>exit 0 · trilha"])
+    E -- sim --> L{"Anti-loop<br/>tentativa > N?"}
+    L -- sim --> R["Libera com aviso<br/>released · revise à mão"]
+    R -.-> F
+    L -- não --> G["Roda os gates<br/>fronteira → tamanho → lint → tipo"]
+    G --> N{"Algo novo?<br/>fora do baseline"}
+    N -- "não · zera a conta" --> F
+    N -- sim --> X["Devolve o erro<br/>exit 2"]
+    X -- agente corrige --> S
+    classDef focal fill:#ECE7FE,stroke:#400FF2,color:#18233C
+    class X focal
+```
 
 - **Ordem dos gates:** fronteira, tamanho, lint, typecheck. Lint e typecheck só
   entram se estavam verdes no dia da instalação — ligar gate que reprova
@@ -65,7 +102,18 @@ nenhum mede cobertura (`ESTRUTURA.md` §7, proposta em
 
 ## 3. Onde cada verificação mora
 
-![Pilha de seis camadas, da mais barata à mais cara: contexto, permissão, formatação, verificação, julgamento e CI](sdlc/camadas-de-verificacao.svg)
+```mermaid
+flowchart TB
+    L1["<b>L1 · Contexto</b><br/>CLAUDE.md raiz e por módulo<br/>sempre carregado · custo zero"]
+    L2["<b>L2 · Permissão</b><br/>permissions.deny · guard-prod.sh<br/>a cada tool call · custo zero"]
+    L3["<b>L3 · Formatação</b><br/>on-edit.sh<br/>por edição · ~200 ms"]
+    L4["<b>L4 · Verificação</b><br/>verify.sh → gates com catraca<br/>por turno · segundos"]
+    L5["<b>L5 · Julgamento</b><br/>/review · subagente architect<br/>pré-PR · caro"]
+    L6["<b>L6 · Rede final</b><br/>CI com os mesmos scripts<br/>por push · minutos"]
+    L1 --- L2 --- L3 --- L4 --- L5 --- L6
+    classDef focal fill:#ECE7FE,stroke:#400FF2,color:#18233C
+    class L4 focal
+```
 
 A regra de alocação (`HARNESS.md` §3 → R9): por edição, só o que é grátis para
 o contexto; por turno, o que precisa realimentar o agente; no CI, o que só
@@ -76,7 +124,19 @@ não camada — ela fica no diagrama 1.
 
 ## 4. Da adoção à remoção
 
-![Fluxograma: com código, audit e retrofit; sem código, scaffold; os dois passam pela fumaça, operam, e podem sair pelo harness:remove](sdlc/adocao-do-harness.svg)
+```mermaid
+flowchart LR
+    R(["Repositório alvo"]) --> C{"Tem código?<br/>plan-install"}
+    C -- sim --> A["Audita<br/>harness:audit"]
+    A --> T["Retrofit<br/>fases 1 → 2 → 3"]
+    C -- não --> B["Scaffold<br/>template + nomes"]
+    T --> F["Fumaça<br/>viola de propósito"]
+    B --> F
+    F --> O["Opera<br/>gates + /stats"]
+    O -. se sair .-> X["Remove<br/>harness:remove"]
+    classDef focal fill:#ECE7FE,stroke:#400FF2,color:#18233C
+    class O focal
+```
 
 | etapa | o que faz | onde |
 |---|---|---|
@@ -92,10 +152,7 @@ não camada — ela fica no diagrama 1.
 
 ## Como editar os diagramas
 
-A fonte de cada diagrama é o `.html` em `docs/sdlc/`, feito com a skill
-[diagram-design](https://github.com/cathrynlavery/diagram-design), com a
-paleta e a tipografia da Bemobi (Google Sans Flex), e passa nos dois checks
-dela, `self_check.py` e `verify_geometry.py`. O `.svg` ao lado é o `<svg>` do HTML copiado como está, para o GitHub
-renderizar nesta página. Depois de editar um HTML, regere o SVG:
-
-    cd docs/sdlc && for f in *.html; do sed -n '/<svg /,/<\/svg>/p' "$f" | sed 's/^      //' > "${f%.html}.svg"; done
+Os quatro diagramas são blocos `mermaid` dentro desta página: texto puro, que o
+GitHub desenha sozinho. Para mudar um passo, edite a linha dele no bloco; a
+sintaxe está em [mermaid.js.org](https://mermaid.js.org/intro/syntax-reference.html).
+O nó em destaque usa a classe `focal`, a mesma em todos os diagramas.
