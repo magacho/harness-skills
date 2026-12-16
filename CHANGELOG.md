@@ -26,6 +26,19 @@ confiança.
 - `check-claims.sh` verifica `CLAUDE.md`/`AGENTS.md` de módulo, a partir do
   diretório do módulo.
 
+## [0.4.0] — 2026-12-16
+
+A 0.3.0 registrava o que o harness fazia, mas ele só tinha ida: instalava e não
+sabia sair. E a mesma política ainda morava em mais de uma cópia — os comandos de
+cada modo, o laço que acha os módulos — divergindo em silêncio. Esta versão
+fecha os dois lados. `harness:remove` desinstala pela marca de versão e devolve o
+`settings.json` do projeto byte a byte; comando, agente e detecção de alvo passam
+a ter uma fonte só, e o `validate.sh` reprova a segunda cópia.
+
+Também é a primeira versão testada fora de casa: seis repositórios de terceiros
+viraram eval, o monorepo passa a ter todos os pacotes no gate, e instrução de
+outra ferramenta (`AGENTS.md`, `.cursorrules`) vira achado com C4.
+
 ### Documentação — mapa da estrutura e proposta de gates de teste
 - `docs/ESTRUTURA.md`: mapa das peças existentes (skills, scripts, hooks, gates,
   catracas, regras por família, trilha, evals) e do que não existe. `validate.sh`
@@ -34,6 +47,9 @@ confiança.
   aprovada com os defaults e ainda não incorporada ao `HARNESS.md`.
 - `ops/CLAUDE.md` do template cai de 19 para 15 linhas, dentro do alvo de módulo
   de C5. Mesmo conteúdo, sem a frase introdutória que a tabela já dizia.
+- `docs/SDLC.md`: o ciclo de desenvolvimento em quatro diagramas — ciclo de uma
+  mudança, gate de fim de turno, camadas de verificação, adoção à remoção — em
+  Mermaid, que o GitHub renderiza e se edita como texto.
 
 ### Adicionado — instrução de outra ferramenta vira achado (#11, ADR 0003)
 - `detect-stack.sh` ganha `instrucoes_de_outras_ferramentas`: `AGENTS.md`,

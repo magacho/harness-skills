@@ -11,9 +11,10 @@ decide e de qual regra ela vem. Não cria regra e não ensina a usar.
 | como usar, com saída real | `USAGE.md` |
 | quem prova cada critério, e com que confiança | `CONFORMIDADE.md` |
 | **que peças existem e como se encaixam** | este documento |
+| por onde uma mudança passa, em diagramas | `SDLC.md` |
 
 Se divergir do código, o código manda e esta página está velha. Alinhado a
-`HARNESS.md` v2.2 · produto v0.3.0 · esta página v1.0
+`HARNESS.md` v2.2 · produto v0.4.0 · esta página v1.0
 
 ---
 

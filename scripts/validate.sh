@@ -425,6 +425,16 @@ for f in plugin/skills/install/scripts/gen-config.sh plugin/skills/install/scrip
     || err "$f não está em $v — arquivo gerado sairia com marca de versão errada (D3)"
 done
 
+echo "→ os documentos que declaram a versão do produto declaram a atual"
+# CONFORMIDADE, ESTRUTURA e SDLC afirmam contra qual versão foram conferidos. Na
+# 0.4.0 os três ficaram em v0.3.0 e só a revisão do PR de release viu.
+for f in docs/CONFORMIDADE.md docs/ESTRUTURA.md docs/SDLC.md; do
+  [[ -f $f ]] || continue
+  while IFS= read -r dv; do
+    [[ "$dv" == "$v" ]] || err "$f declara produto v$dv; a versão é $v"
+  done < <(grep -oE 'produto v[0-9]+\.[0-9]+\.[0-9]+' "$f" | grep -oE '[0-9]+\.[0-9]+\.[0-9]+')
+done
+
 echo "→ o README conta as regras que o HARNESS tem"
 declaradas=$(grep -oE '^ *docs/HARNESS\.md +regras — ([0-9]+) regras' README.md \
   | grep -oE '[0-9]+' | head -1)

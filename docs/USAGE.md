@@ -312,7 +312,7 @@ A skill mostra o manifesto e **espera o ok**. Pergunta duas coisas:
 ```json
 {
   "fase": "1",
-  "versao": "0.3.0",
+  "versao": "0.4.0",
   "escritos": [
     ".harness/log.sh", ".harness/stats.sh",
     ".claude/hooks/on-edit.sh", ".claude/hooks/verify.sh",
@@ -443,7 +443,7 @@ violação é nova.
 ```json
 {
   "fase": "3",
-  "versao": "0.3.0",
+  "versao": "0.4.0",
   "escritos": [
     ".harness/CLAUDE.md.proposto — o CLAUDE.md atual não é nosso; compare e faça o merge à mão",
     "src/cobranca/CLAUDE.md", "src/comum/CLAUDE.md", "src/faturamento/CLAUDE.md"
@@ -457,7 +457,7 @@ violação é nova.
 Um `CLAUDE.md` por módulo **existente**, com os nomes que os módulos já têm:
 
 ```markdown
-<!-- harness-generated: 0.3.0 sha=1382e8bbf6cead4f -->
+<!-- harness-generated: 0.4.0 sha=1382e8bbf6cead4f -->
 # src/cobranca
 
 <!-- uma linha: o que este módulo faz. Preencha — o gerador não sabe. -->
@@ -518,7 +518,7 @@ válida.
 ```json
 {
   "modo": "scaffold",
-  "versao": "0.3.0",
+  "versao": "0.4.0",
   "copiados": 35,
   "pulados": [],
   "renomeados": [
@@ -595,7 +595,7 @@ quem mais precisa dele.
 
 ```json
 {
-  "harness_version": "0.3.0",
+  "harness_version": "0.4.0",
   "owner": "Flavio Magacho",
   "autonomy_ceiling": "supervisionado",
   "anti_loop_tries": 3,
@@ -830,7 +830,7 @@ já foi customizado à mão:
 ```json
 {
   "fase": "1",
-  "versao": "0.3.0",
+  "versao": "0.4.0",
   "escritos": [
     ".harness/log.sh", ".harness/stats.sh",
     ".claude/hooks/on-edit.sh", ".claude/hooks/verify.sh",
@@ -859,7 +859,7 @@ silenciado (D3 → R10). O dono já registrado também não é trocado por argum
 de linha de comando: passar `--owner "Outra Pessoa"` na segunda rodada não muda
 `harness.json`.
 
-Arquivos gerados carregam marca de versão e hash (`harness-generated: 0.3.0
+Arquivos gerados carregam marca de versão e hash (`harness-generated: 0.4.0
 sha=…`). É assim que a próxima versão sabe o que é dela e o que é seu.
 
 ### O hook que você editou, e a telemetria
