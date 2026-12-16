@@ -60,6 +60,17 @@ printf -- '- `npm install`\n' > "$NV/.cursorrules"
 t "e gerenciador divergente num comando nativo ainda é contradição" \
   "{ $A/check-claims.sh $NV || true; } | grep -q 'DIVERGE .cursorrules usa npm'"
 
+# Regressão (revisão do PR #27): sem afirmação verificável, o script saía com
+# SEM_AFIRMACOES antes de olhar a divergência — e a engolia.
+SN=$W/so-nativos
+mkdir -p "$SN"; echo '{}' > "$SN/package.json"; : > "$SN/pnpm-lock.yaml"
+printf -- '- `pnpm install`\n' > "$SN/CLAUDE.md"; printf -- '- `npm install`\n' > "$SN/AGENTS.md"
+t "só comando nativo, gerenciador divergente: reprova" "! $A/check-claims.sh $SN"
+t "e acusa o DIVERGE em vez de SEM_AFIRMACOES" \
+  "{ $A/check-claims.sh $SN || true; } | grep -q 'DIVERGE AGENTS.md usa npm'"
+printf -- '- `pnpm install`\n' > "$SN/AGENTS.md"
+t "só comando nativo, mesmo gerenciador: SEM_AFIRMACOES" "$A/check-claims.sh $SN | grep -q SEM_AFIRMACOES"
+
 echo "→ install / não converte nem apaga (ADR 0003)"
 OI=$W/outra-instalada
 cp -a "$F/legado-com-ciclos" "$OI"; cp "$OF/AGENTS.md" "$OF/.cursorrules" "$OI/"

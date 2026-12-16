@@ -75,10 +75,6 @@ for i in "${!arquivos[@]}"; do
   verifica "${arquivos[$i]}"
 done
 
-if [[ $total_afirm -eq 0 ]]; then
-  echo "SEM_AFIRMACOES"; exit 0
-fi
-
 # 3. Divergência entre fontes. Duas instruções que mandam usar gerenciadores
 #    diferentes não podem estar as duas certas — e o agente obedece à que leu.
 #    É a contradição que se mede sem ler prosa; as outras ficam para a leitura
@@ -94,6 +90,13 @@ if [[ -f CLAUDE.md && -n "${pms[CLAUDE.md]:-}" ]]; then
     echo "DIVERGE $arq usa ${pms[$arq]% }; CLAUDE.md usa ${pms[CLAUDE.md]% }${lock:+  (lockfile: $lock)}"
     div=$((div+1))
   done
+fi
+
+# Só depois da divergência: comando nativo (`npm install`) não é afirmação
+# verificável contra o manifesto, mas conta para DIVERGE. Sair antes engolia
+# a contradição de quem só cita comando nativo.
+if [[ $total_afirm -eq 0 && $div -eq 0 ]]; then
+  echo "SEM_AFIRMACOES"; exit 0
 fi
 
 echo "---"
