@@ -93,8 +93,9 @@ não camada — ela fica no diagrama 1.
 ## Como editar os diagramas
 
 A fonte de cada diagrama é o `.html` em `docs/sdlc/`, feito com a skill
-[diagram-design](https://github.com/cathrynlavery/diagram-design) na skin
-padrão. O `.svg` ao lado é o `<svg>` do HTML copiado como está, para o GitHub
+[diagram-design](https://github.com/cathrynlavery/diagram-design), com a
+paleta e a tipografia da Bemobi (Google Sans Flex), e passa nos dois checks
+dela, `self_check.py` e `verify_geometry.py`. O `.svg` ao lado é o `<svg>` do HTML copiado como está, para o GitHub
 renderizar nesta página. Depois de editar um HTML, regere o SVG:
 
     cd docs/sdlc && for f in *.html; do sed -n '/<svg /,/<\/svg>/p' "$f" | sed 's/^      //' > "${f%.html}.svg"; done
