@@ -5,14 +5,35 @@ confiança.
 
 ## [Não lançado]
 
-### Corrigido
+### Corrigido — comandos em duas cópias divergentes (#14)
+- `/plan`, `/review`, `/stats` e `/ship` passam a vir de **uma fonte só**
+  (`assets/commands/`) e de **um instalador só** (`scripts/gen-commands.sh`),
+  chamado pelo `gen-config.sh` (modo A) e pelo `scaffold.sh` (modo B). O
+  template não tem mais cópia própria de nenhum deles.
+- O `/plan` do modo B ganha a família E do `HARNESS.md` §5 (E3, E5, E6, E7): era
+  justamente o projeto novo que recebia a especificação mais fraca.
+- O `/ship` do modo B é gerado como o do modo A e passa a rodar o gate de
+  tamanho, que nunca tinha entrado ali desde 0.2.5.
+- A diferença legítima do `/review` (delegar ao `architect`) virou bloco
+  condicional ao estado real: entra se `.claude/agents/architect.md` existe no
+  repositório, some se não existe.
+
+### Adicionado — o guard genérico que faltou três vezes
+- `validate.sh` reprova cópia de comando nos assets, `ship.md` estático, e
+  instalador que escreva comando fora do `gen-commands.sh`.
+- `validate.sh` reprova **qualquer** nome de arquivo presente em mais de uma
+  árvore de `assets/` sem justificativa declarada em `DUPLICATA_JUSTIFICADA`.
+- Eval `92-comandos`: compara o conjunto instalado nos dois modos e afirma que a
+  diferença é só a esperada.
+
+### Corrigido — monorepo com metade fora do gate (#9)
 - **Monorepo ficava com metade fora do gate.** `plan-install.sh` e
   `boundary-status.sh` paravam no primeiro diretório-pai que casava: com
   `packages/` e `apps/`, só `packages/` entrava em `boundary.targets`,
   `size.targets` e no contexto, e o gate reportava verde sobre o que olhou.
   Agora entram **todos** os pais com código, e um `CLAUDE.md` por pacote.
 
-### Adicionado
+### Adicionado — detecção única de alvos (#9)
 - **`audit/scripts/module-targets.sh`** — detecção única de módulos e alvos,
   chamada pelo plano e pelo audit em vez de dois laços que divergiam.
 - **Pendência `D4 → R10` de workspace sem links**: repositório com
