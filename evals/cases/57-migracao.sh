@@ -90,6 +90,13 @@ t "e o pulo é relatado" \
 jq -s '{pulados: (map(.pulados) | add)}' "$W/migra.f1.json" "$W/migra.f3.json" > "$W/migra.pulos.json"
 t "todo arquivo que ficou na $VA foi relatado como pulo" "pulos_relatados $W/migra.pulos.json"
 
+# Config do projeto que só cita a marca num comentário continua do projeto.
+CC=$W/migra-cita; cp -a "$F/harness-0.2.9-instalado" "$CC"
+printf '// nota: arquivos com harness-generated: são do plugin\nmodule.exports = {forbidden: []};\n' > "$CC/.dependency-cruiser.cjs"
+cp "$CC/.dependency-cruiser.cjs" "$W/migra-cita.cfg"
+"$I/gen-config.sh" "$CC" --plan "$MP" --owner x --fase 1 > "$W/migra-cita.f1.json" 2>/dev/null
+t "config que só cita a marca não é tratada como nossa" "cmp -s $CC/.dependency-cruiser.cjs $W/migra-cita.cfg"
+
 echo "→ migração / catraca preexistente não afrouxa (V7 → R7)"
 bf=$(sha256sum < "$M/.harness/baseline.json"); bs=$(sha256sum < "$M/.harness/baseline-size.json")
 if [[ $rede -eq 1 ]]; then
