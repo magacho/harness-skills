@@ -203,13 +203,20 @@ grep -q -- '--defaults' $GS || err "o gate não expõe --defaults: o teto volta 
 # A causa raiz do bug do `.next/`: cada consumidor tinha a sua lista de poda, e
 # elas divergiram. Poda e extensão canônicas só podem existir aqui.
 for consumidor in plugin/skills/install/scripts/plan-install.sh \
-                  plugin/skills/audit/scripts/size-status.sh; do
+                  plugin/skills/audit/scripts/size-status.sh \
+                  plugin/skills/audit/scripts/context-size-status.sh; do
   grep -q -- '--measure' "$consumidor" \
     || err "$consumidor não mede pelo gate"
   grep -qE '\-name node_modules|FIND_PRUNE' "$consumidor" \
     && err "$consumidor tem lista de poda própria — foi assim que o plano acusou god file em .next/"
 done
 [[ $(grep -c 'PODAR=(' $GS) -eq 1 ]] || err "a lista de poda canônica não é única"
+# C5 já foi um `find` próprio no detect-stack, que podava só node_modules: o
+# mesmo repositório tinha duas contagens de CLAUDE.md de módulo.
+grep -qE 'find .*CLAUDE\.md' plugin/skills/audit/scripts/*.sh \
+  && err "o audit voltou a procurar CLAUDE.md com find próprio — a medição é do gate (C5)"
+grep -q 'context-size-status.sh' plugin/skills/audit/SKILL.md \
+  || err "o audit não mede o tamanho do CLAUDE.md (C5)"
 grep -qE 'SIZE_EXT=|SIZE_EXCL=|ceiling: 400' plugin/skills/install/scripts/*.sh \
   && err "teto ou extensões copiados fora do gate"
 # O plano tem de medir os MESMOS alvos que o gate vai vigiar depois; varrer a

@@ -26,6 +26,21 @@ confiança.
 - Eval `92-comandos`: compara o conjunto instalado nos dois modos e afirma que a
   diferença é só a esperada.
 
+### Adicionado — C5 medido no repositório alvo
+- **`audit/scripts/context-size-status.sh`** — mede as linhas de cada `CLAUDE.md`
+  (raiz ~60, módulo ~15; `.claude/CLAUDE.md` conta como raiz) e sai 1 listando
+  arquivo, linhas, alvo e excesso de cada um que passou. Era leitura do modelo:
+  `detect-stack.sh` só contava quantos `CLAUDE.md` de módulo existiam. A
+  varredura é a do gate de tamanho (`gate-size.sh --measure --ext md`), não um
+  terceiro `find` — um `CLAUDE.md` em `dist/` não é contexto do agente.
+- O relatório do audit ganhou a seção *Tamanho do contexto (C5)*: o excesso é
+  achado com arquivo e número, e vai para *Remover*.
+
+### Corrigido — contagem de CLAUDE.md de módulo
+- `detect-stack.sh → claude_md_module_count` contava `CLAUDE.md` dentro de
+  `dist/`, `build/`, `.next/`… — o `find` próprio só podava `node_modules`. Agora
+  vem da mesma medição.
+
 ## [0.3.0] — 2026-08-27
 
 O harness instalava quatro hooks e dois gates, e **nenhum deixava rastro**. O
