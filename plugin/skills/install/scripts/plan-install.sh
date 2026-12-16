@@ -178,7 +178,7 @@ pend=()
 # Sem os links de workspace, import por nome de pacote não vira aresta: ciclo que
 # passa por ele não aparece no baseline nem no gate. Instalar dependências é
 # escrita que o plano não faz por conta própria — então diz em voz alta.
-[[ $adapter != null && $ws_decl == true && $ws_ok == false ]] && pend+=("D4 → R10: o repositório declara workspaces, mas não há node_modules/. Import por nome de pacote (@escopo/pacote) fica sem resolver: a aresta some do grafo, e ciclo que passa por ela não entra no baseline nem é barrado pelo gate. Instale as dependências antes da fase 2 e o grafo fica completo.")
+[[ $adapter != null && $ws_decl == true && $ws_ok == false ]] && pend+=("D4 → R10: o repositório declara workspaces, mas faltam os links dos pacotes em node_modules/ (sem install, ou install parcial). Import por nome de pacote (@escopo/pacote) fica sem resolver: a aresta some do grafo, e ciclo que passa por ela não entra no baseline nem é barrado pelo gate. Rode a instalação de dependências do workspace antes da fase 2 e o grafo fica completo.")
 [[ $adapter == null ]] && pend+=("D4 → R10: $adapter_reason. Todo o resto instala; o gate de fronteira NÃO fica disponível. A catraca de TAMANHO não depende de adaptador e fica ativa mesmo assim.")
 [[ $n_grandes -gt 0 ]] && pend+=("V10 → R4: $n_grandes arquivo(s) já passam de $SIZE_TETO linhas (o maior: $maior_arq, $maior_n). Entram no baseline e param de crescer; reduzi-los é trabalho à parte, nunca requisito da instalação.")
 [[ "$lint_st" == vermelho ]] && pend+=("lint reprova hoje ($lint_cmd). Fica FORA do gate de turno — ligá-lo reprovaria trabalho legítimo. Verde o lint e ligue depois.")

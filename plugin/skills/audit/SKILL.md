@@ -50,7 +50,7 @@ conclua nada sobre a catraca a partir dela.
 
 Num monorepo, os alvos são **todos** os diretórios-pai que têm pacote com código
 (`packages/` *e* `apps/`, não só o primeiro). Se o repositório declara
-workspaces e não tem `node_modules/`, o script avisa `WORKSPACES_SEM_LINKS` em
+workspaces e faltam os links dos pacotes em `node_modules/`, o script avisa `WORKSPACES_SEM_LINKS` em
 `stderr`: import por nome de pacote fica sem resolver, e a contagem é um **piso**.
 Diga isso no relatório junto do número.
 

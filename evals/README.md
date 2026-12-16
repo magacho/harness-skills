@@ -185,7 +185,7 @@ file plantado em `apps/` entrando na catraca de tamanho (sem rede) e o ciclo
 **novo** plantado em `apps/` reprovando o gate instalado (com rede).
 
 O import por nome de workspace (`@mono/core`) é a outra metade: sem
-`node_modules/`, o `dependency-cruiser` o registra como não resolvido e a aresta
+os links em `node_modules/` (sem install ou com install parcial), o `dependency-cruiser` o registra como não resolvido e a aresta
 some do grafo. Instalar dependências é escrita que o plano não faz sozinho, então
 vira pendência `D4 → R10` no plano e aviso `WORKSPACES_SEM_LINKS` no audit.
 

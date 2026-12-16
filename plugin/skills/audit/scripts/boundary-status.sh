@@ -33,7 +33,7 @@ if [[ ${#alvos[@]} -eq 0 ]]; then
   exit 3
 fi
 if jq -e '.workspaces.declarados and (.workspaces.resolvidos | not)' <<<"$modjson" >/dev/null; then
-  echo "WORKSPACES_SEM_LINKS: há workspaces declarados e não há node_modules/." >&2
+  echo "WORKSPACES_SEM_LINKS: há workspaces declarados e faltam os links dos pacotes em node_modules/." >&2
   echo "Import por nome de pacote fica sem resolver: a contagem abaixo é um piso, não o total." >&2
 fi
 

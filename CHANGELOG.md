@@ -73,7 +73,7 @@ confiança.
 - **`audit/scripts/module-targets.sh`** — detecção única de módulos e alvos,
   chamada pelo plano e pelo audit em vez de dois laços que divergiam.
 - **Pendência `D4 → R10` de workspace sem links**: repositório com
-  `workspaces` (ou `pnpm-workspace.yaml`) e sem `node_modules/` tem import por
+  `workspaces` (ou `pnpm-workspace.yaml`) e sem os links em `node_modules/` tem import por
   nome de pacote fora do grafo. O plano diz isso; o audit avisa
   `WORKSPACES_SEM_LINKS` e trata a contagem como piso.
 - **`42-monorepo`** e o fixture `monorepo-ts/` — formato 2 do `PLAN.md` §7.
