@@ -157,12 +157,12 @@ relatório vazio.
 | Fronteiras em JS/TS | sim, via dependency-cruiser |
 | Fronteiras em Python, JVM, Go | não — contrato de adaptador escrito, ausência declarada em voz alta |
 | Telemetria e `/stats` | sim, nos dois modos; retrofit enxerta em hook editado à mão sem sobrescrevê-lo |
-| Roster de subagentes (fase 4) | parcial: o `architect` vem no template do modo B; o revisor de mudança é manual nos dois modos |
+| Roster de subagentes (fase 4) | parcial: o `architect` é instalado nos dois modos, com a fronteira do repositório real; o revisor de mudança é manual |
 | Piloto de modularização (fases 5–6) | não, e não é escopo do harness |
 
-`harness:install` para na fase 3. Do roster da onda 1, o arquiteto vem pronto no
-template — então projeto novo já sai com ele — e o revisor de mudança é trabalho
-manual nos dois modos. A skill diz qual metade falta ao terminar, em vez de
+`harness:install` para na fase 3. Do roster da onda 1, o arquiteto é instalado
+nos dois modos — no legado, com os módulos que o repositório tem, não com os do
+template — e o revisor de mudança é trabalho manual. A skill diz qual metade falta ao terminar, em vez de
 deixar como omissão.
 
 O contrato de adaptador só foi exercitado por uma implementação. Provavelmente

@@ -166,16 +166,15 @@ fronteira e um arquivo de `teto + 1` linhas contra o de tamanho; reporta por gat
 e só sai 3 quando nenhum dos dois pôde ser provado. Se o teste falhar, não
 reporte a instalação como concluída — investigue primeiro.
 
-Diga ao entregar o que **não** foi instalado, em vez de deixar como omissão — e a
-conta é diferente nos dois modos:
+Diga ao entregar o que **não** foi instalado, em vez de deixar como omissão. A
+conta é a mesma nos dois modos: `gen-agents.sh` instala `.claude/agents/architect.md`
+(no modo A pelo `gen-config.sh`, no B pelo `scaffold.sh`), com os módulos que o
+repositório tem de fato, e o `/review` delega a ele. Da onda 1 da fase 4 falta o
+**revisor de mudança**, que é trabalho manual.
 
-- **modo A:** a fase 4 do `PLAN.md` inteira. Nem o revisor de mudança nem o
-  arquiteto são instalados; os dois são trabalho manual.
-- **modo B:** o template traz `.claude/agents/architect.md` e o scaffold o copia,
-  então o repositório já sai com o arquiteto. Falta o **revisor de mudança**.
-
-Não diga "o roster não é instalado" no modo B: é falso, e o usuário deixa de
-revisar um subagente que está no repositório dele.
+Não diga "o roster não é instalado": é falso nos dois modos, e o usuário deixa de
+revisar um subagente que está no repositório dele. Se o `.claude/agents/architect.md`
+já existia, ele foi **pulado** (o agente do projeto manda) — diga isso também.
 
 ---
 
