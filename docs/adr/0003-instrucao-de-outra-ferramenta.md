@@ -9,7 +9,12 @@ Repositório real chega com instruções de agente de outras ferramentas:
 algum deles existia (`other_agent_configs: true`), não lia nenhum, e o `USAGE.md`
 os mandava para a lista de *remover* — prescrição sem leitura, contra P7.
 
-Três fatos de plataforma mudam a resposta (Claude Code, dez/2026):
+Três fatos de plataforma mudam a resposta (Claude Code, dez/2026). O primeiro
+foi conferido em fontes secundárias, **não na documentação oficial** — por
+exemplo [InfoWorld](https://infoworld.com/article/4224410/claude-code-now-also-accepts-instructions-in-openais-agents-md-format.html)
+e [DevOps.com](https://devops.com/claude-code-adds-agents-md-fallback-cutting-instruction-file-sprawl/),
+que o datam da versão 2.1.277 e descrevem o modo como configurável em `/config`.
+Se a documentação oficial disser outra coisa, ela manda:
 
 - O Claude Code lê `AGENTS.md` **quando não há `CLAUDE.md`** (modo padrão
   `claude-md-or-agents-md`). Havendo `CLAUDE.md`, o `AGENTS.md` só entra se for
@@ -29,7 +34,9 @@ de outra ferramenta sem confirmação explícita da pessoa.
    `substitui-claude-md` ou `paralelo`.
 2. C4 vale para todos eles: `check-claims.sh` executa as afirmações de cada um e
    acusa a contradição que se mede sem ler prosa — gerenciador de pacote
-   divergente do `CLAUDE.md`, com o lockfile como desempate. O resto da
+   divergente do `CLAUDE.md`, com o lockfile como desempate. A comparação é
+   sempre **contra o `CLAUDE.md`**: `AGENTS.md` contra `.cursorrules`, por
+   exemplo, não é medido, e o relatório não deve sugerir o contrário. O resto da
    contradição é achado de leitura (audit, passo 2.1).
 3. **Coexistir é legítimo**: o time pode usar duas ferramentas. O que não é
    legítimo é contradição. Por isso o achado vai para *Corrigir* (contradição,

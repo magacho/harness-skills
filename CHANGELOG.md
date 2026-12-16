@@ -5,6 +5,27 @@ confiança.
 
 ## [Não lançado]
 
+### Adicionado — instrução de outra ferramenta vira achado (#11, ADR 0003)
+- `detect-stack.sh` ganha `instrucoes_de_outras_ferramentas`: `AGENTS.md`,
+  `.cursorrules`, `.cursor/rules/*`, `.github/copilot-instructions.md`,
+  `.windsurfrules`, `.clinerules` e `GEMINI.md`, cada um com a relação que tem
+  com o `CLAUDE.md` (`mesmo-arquivo`, `importado`, `substitui-claude-md`,
+  `paralelo`). `other_agent_configs` continua, agora cobrindo todos eles.
+- `check-claims.sh` aplica C4 a esses arquivos e acusa `DIVERGE` quando o
+  gerenciador de pacote citado não bate com o do `CLAUDE.md`. **Mudança de
+  saída:** com mais de uma fonte, cabeçalho `== arquivo` por seção e
+  `divergencias=N` no total; divergência também sai com código 3. Com só o
+  `CLAUDE.md`, a saída é a mesma de antes.
+- `plan-install.sh` traz uma pendência por arquivo; sem `CLAUDE.md`, avisa que
+  criá-lo faz o Claude Code deixar de ler o `AGENTS.md`.
+- Eval `87-outras-ferramentas`.
+
+### Corrigido
+- `check-claims.sh` acusava comando nativo do gerenciador (`npm install`,
+  `yarn add`, `pnpm dlx`...) como script ausente do `package.json`.
+- `USAGE.md` mandava `.cursorrules` e `AGENTS.md` para a lista de *remover* sem
+  lê-los. Agora o audit relata e propõe; nunca remove por existir.
+
 ### Corrigido — comandos em duas cópias divergentes (#14)
 - `/plan`, `/review`, `/stats` e `/ship` passam a vir de **uma fonte só**
   (`assets/commands/`) e de **um instalador só** (`scripts/gen-commands.sh`),

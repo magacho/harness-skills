@@ -29,7 +29,7 @@ os mesmos).
 | `60-catraca-fronteira` | presença: diferença de conjunto, baseline só encolhe |
 | `70-catraca-tamanho` | grandeza: o número não sobe, `--tighten`, `--rename` |
 | `75-telemetria` | a trilha: registra sem falhar, sem vazar e sem falar; e o leitor não confunde zero com ausência de dado |
-| `85-outras-ferramentas` | `AGENTS.md`/`.cursorrules`: o audit nomeia, aplica C4 aos dois e acusa a contradição; a instalação avisa e não toca (ADR 0003) |
+| `87-outras-ferramentas` | `AGENTS.md`/`.cursorrules`: o audit nomeia, aplica C4 aos dois e acusa a contradição; a instalação avisa e não toca (ADR 0003) |
 | `80-sem-adaptador` | D4: a lacuna é dita, e a catraca de tamanho continua valendo |
 | `90-scaffold` | modo B: nomes do domínio real, baselines vazios, teto absoluto |
 | `92-comandos` | os dois modos instalam os comandos da mesma fonte; a diferença é só a derivada do estado |

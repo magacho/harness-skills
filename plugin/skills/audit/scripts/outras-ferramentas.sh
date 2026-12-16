@@ -42,6 +42,8 @@ claude_real=""
 for c in "${candidatos[@]}"; do
   f="${c%%|*}"; ferr="${c##*|}"
   [[ -f "$f" ]] || continue
+  # A saída é TSV: nome com tab ou quebra de linha quebraria quem a lê.
+  [[ "$f" == *$'\t'* || "$f" == *$'\n'* ]] && { echo "outras-ferramentas: ignorado, nome com tab ou quebra de linha: ${f//[$'\t\n']/?}" >&2; continue; }
   if [[ -n "$claude_real" && "$(realpath "$f" 2>/dev/null)" == "$claude_real" ]]; then
     rel="mesmo-arquivo"
   elif [[ -f CLAUDE.md ]] && grep -qE "(^|[[:space:]])@(\./)?$(sed 's/[.[\*^$/]/\\&/g' <<<"$f")([[:space:]]|$)" CLAUDE.md; then
