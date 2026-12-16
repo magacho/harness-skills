@@ -299,6 +299,14 @@ for f in plugin/skills/install/scripts/gen-config.sh plugin/skills/install/scrip
   grep -q 'D6' "$f" || err "$f não exige dono nomeado"
 done
 
+echo "→ a fase 3 mora em gen-context.sh, e a porta continua sendo gen-config.sh --fase 3"
+# Cinco documentos e os evals citam `gen-config.sh --fase 3`. A extração por
+# responsabilidade (issue #13) não pode virar mudança de interface silenciosa.
+grep -q 'source "$here/gen-context.sh"' plugin/skills/install/scripts/gen-config.sh \
+  || err "gen-config.sh --fase 3 não delega mais para gen-context.sh"
+grep -q '^gerar_contexto()' plugin/skills/install/scripts/gen-context.sh \
+  || err "gen-context.sh não define gerar_contexto"
+
 echo "→ documentos normativos presentes"
 for d in docs/INTENT.md docs/HARNESS.md docs/PLAN.md docs/adapters/README.md; do
   [[ -f "$d" ]] || err "$d ausente"
