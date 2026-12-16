@@ -3,6 +3,26 @@
 Skill que modifica repositório alheio sem changelog é impossível de adotar com
 confiança.
 
+## [Não lançado]
+
+### Corrigido
+- **O anti-loop desligava o gate pelo resto da sessão.** `verify.sh` zerava o
+  contador só no caminho verde, e a liberação sai antes dos gates — então,
+  depois da primeira liberação, o verde nunca mais era alcançado e toda tarefa
+  seguinte da sessão passava sem gate, com o mesmo aviso. A liberação agora zera
+  o contador. Achado pelo eval novo, que reprova 8 vezes contra o hook anterior.
+
+### Adicionado
+- **`65-anti-loop`** — V5: bloqueia até o teto, libera com aviso em `stderr`,
+  zera ao passar e ao liberar, teto lido do `harness.json`, sessões não dividem
+  contador; o gate de turno é mudo no verde e no escopo vazio; `cleanup.sh`
+  apaga contador, escopo e rastro (inclusive shard de subagente) só da sessão.
+- **`67-hook-silencioso`** — V1: `on-edit.sh` sai 0 com stdout e stderr vazios,
+  inclusive com formatador que grita nos dois canais e sai 7, formatador
+  inexistente, entrada sem `file_path`, stdin que não é JSON e sem
+  `harness.json`; `async:true` no `settings.json` instalado.
+- Fecha a lacuna §6.4 do `CONFORMIDADE.md`.
+
 ## [0.3.0] — 2026-08-27
 
 O harness instalava quatro hooks e dois gates, e **nenhum deixava rastro**. O

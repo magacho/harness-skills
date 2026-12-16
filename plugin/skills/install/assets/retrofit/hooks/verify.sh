@@ -40,6 +40,10 @@ if [[ $n -gt $max ]]; then
   # reprovando trabalho legítimo — o modo de fracasso nº 1.
   harness_log verify verdict=released reason=anti-loop try="$n" files="$n_arq" ms="$(decorrido)"
   echo "verify: $max tentativas sem passar. Liberando — revise à mão antes do PR." >&2
+  # Zera também aqui. A liberação sai antes dos gates, então o caminho verde
+  # nunca mais seria alcançado: sem isto, toda tarefa seguinte da sessão
+  # passaria sem gate nenhum, em silêncio.
+  : > "$tries"
   exit 0
 fi
 
