@@ -9,9 +9,12 @@ name: claude-review
 # PRs vindos de fork não recebem secrets em `pull_request`, então neles este
 # job falha sem expor nada. Rascunhos são pulados; a revisão roda quando o PR
 # sai de rascunho e a cada push depois disso.
+#
+# Para pedir revisão de novo (ou num PR aberto antes deste workflow existir),
+# aplique o rótulo `claude-review` ao PR. Só esse rótulo dispara; os outros não.
 on:
   pull_request:
-    types: [opened, synchronize, ready_for_review, reopened]
+    types: [opened, synchronize, ready_for_review, reopened, labeled]
 
 concurrency:
   group: claude-review-${{ github.event.pull_request.number }}
@@ -19,7 +22,9 @@ concurrency:
 
 jobs:
   review:
-    if: github.event.pull_request.draft == false
+    if: >-
+      github.event.pull_request.draft == false &&
+      (github.event.action != 'labeled' || github.event.label.name == 'claude-review')
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
