@@ -9,6 +9,11 @@ Ordem: (1) corretude e casos de borda, (2) violação de fronteira ou do
 O gate de turno já cobriu lint, tipo e fronteira. **Não repita esse trabalho.**
 Diga explicitamente o que você não está revisando por já estar coberto.
 
+<!-- se-instalado: .claude/agents/architect.md -->
+Depois, delegue ao subagente `architect` a auditoria de acoplamento invisível ao
+grafo de import, e incorpore os achados.
+<!-- fim-se-instalado -->
+
 Olhe o que a máquina não vê: blast radius, ordem de migration, o que o rollback
 não desfaz, contrato mudado sem versão.
 

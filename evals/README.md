@@ -32,6 +32,7 @@ os mesmos).
 | `80-sem-adaptador` | D4: a lacuna é dita, e a catraca de tamanho continua valendo |
 | `85-terceiros` | achados de repositório de terceiro (#12): `AGENTS.md` e bloco cercado lidos, alcance dos gates dito, `.claude/` ignorado avisado, import de workspace pelo nome no grafo |
 | `90-scaffold` | modo B: nomes do domínio real, baselines vazios, teto absoluto |
+| `92-comandos` | os dois modos instalam os comandos da mesma fonte; a diferença é só a derivada do estado |
 | `95-fumaca` | V9 de ponta a ponta, com a ferramenta de verdade |
 
 **Cada caso monta o próprio repositório**, por `legado_instalado <nome>`. Antes
