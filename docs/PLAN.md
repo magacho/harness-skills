@@ -17,7 +17,7 @@ escrita. O segundo adiciona a escrita.
 
 | | dentro | fora |
 |---|---|---|
-| Skills | `harness:audit`, `harness:install` | — |
+| Skills | `harness:audit`, `harness:install`, `harness:remove` | — |
 | Linguagem | Node / TypeScript | Python, JVM, Go |
 | Escrita | `CLAUDE.md`, `.claude/**`, `.harness/**`, config de fronteira | código-fonte, sempre |
 | Fases do §4 | 1, 2 e 3 (modo A, projeto existente); trilho inteiro (modo B, projeto novo) | 4 (roster), 5–6 (modularização) |

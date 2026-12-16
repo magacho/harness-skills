@@ -62,8 +62,10 @@ write_marked() {  # write_marked <caminho-relativo> <abre-comentario> [fecha]
   marca="$ab harness-generated: $VERSION sha=$sha${fe:+ $fe}"
   mkdir -p "$(dirname "$dest")"
   # A marca vai DEPOIS do shebang: shebang tem de ser a primeira linha do arquivo.
+  # Idem frontmatter (`---`) de comando: lá a marca entra como comentário YAML,
+  # e é ela que permite ao harness:remove saber que o comando é nosso.
   first=$(head -1 <<<"$body")
-  if [[ "$first" == '#!'* ]]; then
+  if [[ "$first" == '#!'* || "$first" == '---' ]]; then
     rest=$(tail -n +2 <<<"$body")
     printf '%s\n%s\n%s\n' "$first" "$marca" "$rest" > "$dest"
   else
@@ -143,18 +145,24 @@ if [[ "$fase" == 1 ]]; then
       telemetria+=("$enxerto")
     fi
   done
-  mkdir -p "$root/.claude/commands"
+  # Comando com marca, como todo o resto: sem ela o harness:remove não tem como
+  # distinguir o /plan que instalamos do /plan que o projeto escreveu. Comando
+  # que já existe sem marca é do projeto e continua mandando (D3 → R10).
   for c in plan review stats; do
-    if [[ -e "$root/.claude/commands/$c.md" ]]; then
-      pulados+=(".claude/commands/$c.md — já existe; comando do projeto manda")
-    else
-      cp "$here/../assets/retrofit/commands/$c.md" "$root/.claude/commands/$c.md"
-      escritos+=(".claude/commands/$c.md")
-    fi
+    copy_marked "$here/../assets/retrofit/commands/$c.md" ".claude/commands/$c.md" "#"
   done
 
   # /ship só cita comando que EXISTE. C4 → R1 aplicada onde a instrução falsa
   # nasceria: um comando inventado aqui é obedecido com confiança.
+  # Até a 0.3.0 o /ship era reescrito em toda instalação e sem marca — por cima
+  # do /ship que o projeto tivesse. Um ship.md sem marca com a nossa descrição
+  # exata é esse legado: é nosso, e volta a ser regerado, agora marcado.
+  ship="$root/.claude/commands/ship.md"
+  if [[ -f "$ship" ]] && ! grep -q 'harness-generated:' "$ship" \
+     && [[ "$(sed -n 2p "$ship")" == "description: Prepara o PR — verifica, resume, entrega" ]]; then
+    rm -f "$ship"
+  fi
+  mkdir -p "$root/.harness"
   verificados=()
   [[ -n "$tc_cmd" ]] && verificados+=("$tc_cmd")
   [[ -n "$lint_cmd" ]] && verificados+=("$lint_cmd")
@@ -179,8 +187,9 @@ if [[ "$fase" == 1 ]]; then
 
 Não faça push nem abra o PR sem eu pedir.
 SHIP
-  } > "$root/.claude/commands/ship.md"
-  escritos+=(".claude/commands/ship.md")
+  } > "$root/.harness/.ship-md.tmp"
+  write_marked ".claude/commands/ship.md" "#" < "$root/.harness/.ship-md.tmp"
+  rm -f "$root/.harness/.ship-md.tmp"
 
   # A trilha é local: dado de máquina, não de repositório. Versioná-la geraria
   # conflito em todo merge e publicaria quais arquivos cada pessoa tocou.
@@ -289,6 +298,24 @@ SHIP
   # tinha escrito à mão, e ainda contava o arquivo como escrito e saía 0.
   set_json="$root/.claude/settings.json"
   mkdir -p "$root/.claude"
+
+  # O que o harness:remove precisa para devolver o settings.json como estava.
+  # O merge é união ordenada e reescreve a formatação: sem o original guardado,
+  # desfazer só consegue podar, nunca restaurar byte a byte. E sem saber o que
+  # NÓS acrescentamos, podar uma negação arrisca apagar a que já era do projeto
+  # (A7 → R5). Por isso os dois registros:
+  #   settings.antes.json|.ausente — o estado anterior à PRIMEIRA instalação.
+  #     Nunca é reescrito; arquivo que já tem `_harness` é de instalação anterior
+  #     a este registro, e aí o original não é mais conhecível.
+  #   settings.harness.json — o que o harness mescla, a cada instalação.
+  if [[ ! -e "$root/.harness/settings.antes.json" && ! -e "$root/.harness/settings.antes.ausente" ]]; then
+    if [[ ! -e "$set_json" ]]; then
+      : > "$root/.harness/settings.antes.ausente"
+    elif ! jq -e 'has("_harness")' "$set_json" >/dev/null 2>&1; then
+      cp -p "$set_json" "$root/.harness/settings.antes.json"
+    fi
+  fi
+  printf '%s\n' "$novo_settings" > "$root/.harness/settings.harness.json"
   guardar_proposta() { printf '%s\n' "$novo_settings" > "$root/.harness/settings.proposto.json"; }
 
   if [[ -f "$set_json" ]]; then

@@ -134,9 +134,16 @@ echo '{}' > "$root/.harness/baseline-size.json"
 # O /stats vem dos assets de retrofit, uma cópia só: o template não tem versão
 # própria dele, e não vai ganhar uma — foi assim que o guard-prod do modo B
 # divergiu e ficou com a trava mais fraca.
+# Sai com marca, como no modo A: é ela que permite ao harness:remove levar o
+# /stats junto com o leitor que ele cita. A marca entra depois do frontmatter,
+# como comentário YAML; o hash é o mesmo que o gen-config calcula.
 if [[ ! -e "$root/.claude/commands/stats.md" ]]; then
   mkdir -p "$root/.claude/commands"
-  cp "$here/../assets/retrofit/commands/stats.md" "$root/.claude/commands/stats.md"
+  corpo=$(grep -v 'harness-generated:' "$here/../assets/retrofit/commands/stats.md")
+  sha=$(printf '%s\n' "$corpo" | sha256sum | cut -c1-16)
+  { head -1 <<<"$corpo"
+    printf '# harness-generated: %s sha=%s\n' "$VERSION" "$sha"
+    tail -n +2 <<<"$corpo"; } > "$root/.claude/commands/stats.md"
   copiados+=(".claude/commands/stats.md")
 fi
 
