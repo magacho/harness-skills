@@ -1,16 +1,16 @@
 # Proposta — gates de teste e cobertura
 
-**Estado: proposta aprovada (2026-12-16), ainda não incorporada. Não é norma.**
-As decisões da §4 foram fechadas com os defaults propostos. Nada aqui vale até ser
-incorporado a `INTENT.md`, `HARNESS.md` e `PLAN.md`, nessa ordem
-(`CONTRIBUTING.md`). Este documento segue a mesma ordem para facilitar a
-incorporação: §1 é o porquê, §2 as regras candidatas, §3 o plano.
+**Estado: aprovada e incorporada (2026-12-16).** A norma agora mora em
+`INTENT.md` 1.2 (fracasso nº 10), `HARNESS.md` 2.3 (família T) e `PLAN.md` §9
+passo 9; se divergirem desta página, eles mandam. Etapas 1 e 2 implementadas
+(`test-status.sh`, `gate-tests-count.sh`); 3 e 4 por fazer. Esta página fica
+como registro do raciocínio.
 
 Ponto de partida: `ESTRUTURA.md` §7. Hoje **nenhum hook roda teste e nenhum
 script mede cobertura.** O modo A não executa a suíte em momento algum; o modo B
 só a cita no `/ship`.
 
-Versão 0.2 · contra produto v0.3.0 e `HARNESS.md` v2.2
+Versão 0.3 · contra produto v0.3.0 e `HARNESS.md` v2.3
 
 ---
 
@@ -189,8 +189,10 @@ tabela com o resultado, pela mesma razão de `PLAN.md` §10.
 | Limiar de cobertura de diff no `/ship` | **fechada:** 80%, ajustável em `harness.json` | convenção comum |
 | Ordem das etapas | **fechada:** 1 → 2 → 3 → 4 | medir, travar o incentivo, depois ligar |
 | Python antes ou depois de completar Node | **fechada:** depois | uma linguagem bem feita (D4); T4 já vale em Python na etapa 2 |
+| Projeto com limiar próprio mais rigoroso | **fechada:** vale o do projeto, parâmetro a parâmetro | o harness nunca afrouxa o que o projeto já cobrava (ex.: 80% geral e 90% em código novo ficam) |
 
 ## Histórico
 
+- **0.3** — incorporada à norma; etapas 1 e 2 implementadas.
 - **0.2** — decisões da §4 fechadas com os defaults propostos.
 - **0.1** — primeira versão.

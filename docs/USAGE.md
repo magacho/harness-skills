@@ -554,8 +554,10 @@ Depois, nesta ordem:
 .harness/harness.json          dono, teto de autonomia, gates ligados, alvos
 .harness/baseline.json         fronteira: as violações congeladas
 .harness/baseline-size.json    tamanho: {caminho: linhas}, o número que não sobe
+.harness/baseline-tests.json   casos de teste: {caminho: {casos, pulados, focados}}
 .harness/gate-boundaries.sh    o gate de fronteira, invocável à mão (D5)
 .harness/gate-size.sh          o gate de tamanho, idem — e sem adaptador
+.harness/gate-tests-count.sh   a catraca de casos de teste (T4), idem
 .harness/log.sh                o emissor da trilha, sourceado pelos hooks (V12)
 .harness/stats.sh              o leitor da trilha, read-only
 .harness/log/.gitignore        a trilha se ignora de dentro; a raiz não é tocada
@@ -564,10 +566,10 @@ Depois, nesta ordem:
 <módulo>/CLAUDE.md             um por módulo existente
 ```
 
-São **dois gates e dois baselines**, e os quatro arquivos estão nesta lista de
-propósito: uma versão desta página listava só os de fronteira, e o gate de
-tamanho — o único que vale em stack sem adaptador — desaparecia justamente para
-quem mais precisa dele.
+São **três gates com catraca e três baselines**, e os seis arquivos estão nesta
+lista de propósito: uma versão desta página listava só os de fronteira, e o gate
+de tamanho — que, como o de casos de teste, vale em stack sem adaptador —
+desaparecia justamente para quem mais precisa dele.
 
 `.harness/harness.json` é o registro do que foi decidido:
 
@@ -591,6 +593,9 @@ quem mais precisa dele.
     "exclude": ["*.d.ts", "*.generated.*", "*.min.js", "*.pb.go",
                 "*_pb2.py", "*.snap", "*-lock.json"]
   },
+  "tests": {
+    "targets": ["."]
+  },
   "telemetry": {
     "enabled": true,
     "retention_months": 6
@@ -598,6 +603,7 @@ quem mais precisa dele.
   "gates": {
     "boundaries": true,
     "size": true,
+    "tests_count": true,
     "lint": "npm run lint",
     "typecheck": null
   }

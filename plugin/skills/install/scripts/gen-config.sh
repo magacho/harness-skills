@@ -95,6 +95,9 @@ size_cfg=$(jq -c '.size // empty | del(.acima_do_teto, .maior)' "$plan")
 # nunca é escolhida, e o repositório fica sem trilha justamente enquanto o
 # harness é novo — que é quando "isto está pegando alguma coisa?" mais importa.
 telemetry='{"enabled": true, "retention_months": 6}'
+# Catraca de casos de teste (T4): o repositório inteiro, com a poda canônica.
+# Teste mora fora de src/ com frequência (test/, tests/, __tests__/).
+tests_cfg='{"targets": ["."]}'
 lint_cmd=$(jq -r 'if .gates_hoje.lint.estado=="verde" then .gates_hoje.lint.comando else empty end' "$plan")
 tc_cmd=$(jq -r 'if .gates_hoje.typecheck.estado=="verde" then .gates_hoje.typecheck.comando else empty end' "$plan")
 
@@ -111,6 +114,9 @@ if [[ -f "$root/.harness/harness.json" ]]; then
   # arquivo versionado não pode tê-la religada por rodar a instalação de novo.
   prev=$(jq -c '.telemetry // empty' "$root/.harness/harness.json")
   [[ -n "$prev" ]] && telemetry="$prev"
+  # Alvos da catraca de testes ajustados à mão também sobrevivem a reinstalar.
+  prev=$(jq -c '.tests // empty' "$root/.harness/harness.json")
+  [[ -n "$prev" ]] && tests_cfg="$prev"
 fi
 
 # ===========================================================================
@@ -166,6 +172,7 @@ if [[ "$fase" == 1 ]]; then
   [[ -n "$lint_cmd" ]] && verificados+=(--verificado "$lint_cmd")
   [[ -n "$adapter" ]] && verificados+=(--verificado ".harness/gate-boundaries.sh")
   [[ -n "$size_cfg" ]] && verificados+=(--verificado ".harness/gate-size.sh")
+  verificados+=(--verificado ".harness/gate-tests-count.sh")
   if cmds=$("$here/gen-commands.sh" "$root" --versao "$VERSION" "${verificados[@]+"${verificados[@]}"}"); then
     mapfile -t _e < <(jq -r '.escritos[]' <<<"$cmds"); escritos+=("${_e[@]+"${_e[@]}"}")
     mapfile -t _p < <(jq -r '.pulados[]' <<<"$cmds");  pulados+=("${_p[@]+"${_p[@]}"}")
@@ -196,6 +203,9 @@ if [[ "$fase" == 1 ]]; then
   # qualquer linguagem (V10 → R12). Vai sempre, inclusive nas stacks onde o gate
   # de fronteira não existe.
   copy_marked "$here/../assets/gate/size.sh" ".harness/gate-size.sh" "#"
+  # T4 → R2,R7: catraca de casos de teste. Também sem adaptador nem runner:
+  # conta por padrão textual, então vale em toda stack com padrão conhecido.
+  copy_marked "$here/../assets/gate/tests-count.sh" ".harness/gate-tests-count.sh" "#"
   if [[ -n "$adapter" ]]; then
     copy_marked "$here/adapters/$adapter.sh" ".harness/adapters/$adapter.sh" "#"
     # Config com a nossa marca é nossa: passa por write_marked, que reescreve se
@@ -219,7 +229,7 @@ if [[ "$fase" == 1 ]]; then
   mkdir -p "$root/.harness"
   jq -n --arg v "$VERSION" --arg o "$owner" --arg c "$ceiling" \
         --arg a "$adapter" --arg bc "$bcfg" --arg br "$breason" \
-        --argjson sz "${size_cfg:-null}" --argjson tel "$telemetry" \
+        --argjson sz "${size_cfg:-null}" --argjson tel "$telemetry" --argjson tst "$tests_cfg" \
         --arg lint "$lint_cmd" --arg tc "$tc_cmd" --arg fmt "$formatter" \
         --argjson t "$(printf '%s\n' "${targets[@]+"${targets[@]}"}" | jq -R . | jq -s 'map(select(length>0))')" '
     { harness_version: $v,
@@ -230,9 +240,11 @@ if [[ "$fase" == 1 ]]; then
       boundary: (if $a == "" then {adapter: null, reason: $br}
                  else {adapter: $a, config: $bc, targets: $t} end),
       size: $sz,
+      tests: $tst,
       telemetry: $tel,
       gates: { boundaries: ($a != ""),
                size: ($sz != null),
+               tests_count: true,
                lint: (if $lint == "" then null else $lint end),
                typecheck: (if $tc == "" then null else $tc end) } }' \
     > "$root/.harness/harness.json"
@@ -260,6 +272,7 @@ if [[ "$fase" == 1 ]]; then
   [[ "$ceiling" == assistido ]] && extra_deny='["Bash(git commit*)","Bash(git push*)"]'
   allow='["Bash(git diff:*)","Bash(git log:*)","Bash(git status:*)",
     "Bash(./.harness/gate-boundaries.sh:*)","Bash(./.harness/gate-size.sh:*)",
+    "Bash(./.harness/gate-tests-count.sh:*)",
     "Bash(./.harness/stats.sh:*)"]'
   [[ -f "$root/ops/investigate.sh" ]] && allow=$(jq -c '. + ["Bash(./ops/investigate.sh:*)"]' <<<"$allow")
 

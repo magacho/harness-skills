@@ -13,6 +13,23 @@ t "e diz que a dimensão não foi medida"   "{ $A/size-status.sh $F/repo-vazio 2
 t "não escreve no repositório auditado" \
   "[ -z \"\$(find $T -newermt '-2 seconds' -type f)\" ]"
 
+echo "→ audit / test-status (dimensão dos testes, sem rodar teste)"
+TS=$W/audit-ts; cp -a $F/legado-com-ciclos $TS
+printf 'it("a", () => {});\nit.skip("b", () => {});\n' > $TS/test/cobrar.test.js
+t "conta arquivos e casos de teste"       "$A/test-status.sh $TS | jq -e '.arquivos_de_teste==2 and .casos==2 and .pulados==1'"
+t "skip condicional é relatado à parte, fora de pulados" \
+  "cp -a $TS $TS-py && printf 'import pytest\\n@pytest.mark.skipif(True, reason=\"x\")\\ndef test_a(): pass\\n@pytest.mark.xfail\\ndef test_b(): pass\\n' > $TS-py/test_cond.py && $A/test-status.sh $TS-py | jq -e '.condicionais==2 and .pulados==1'"
+t "aponta o arquivo que já tem skip"      "$A/test-status.sh $TS | jq -e '.com_pulado_ou_focado[0].arquivo==\"test/cobrar.test.js\"'"
+t "teste não conta como código"           "$A/test-status.sh $TS | jq -e '.arquivos_de_codigo==6'"
+t "sem CI, ci_roda_teste é null, não false" "$A/test-status.sh $TS | jq -e '.ci_roda_teste==null'"
+t "runner vem do que o projeto declara" \
+  "jq '.devDependencies.vitest=\"^2\"' $TS/package.json > $TS/p && mv $TS/p $TS/package.json && $A/test-status.sh $TS | jq -e '.runners==[\"vitest\"]'"
+t "repo sem código não é 'sem teste'"     "! $A/test-status.sh $F/repo-vazio"
+t "e diz que a dimensão não foi medida"   "{ $A/test-status.sh $F/repo-vazio 2>&1 || true; } | grep -q 'não foi medida'"
+ts_antes=$(find $F/legado-com-ciclos -type f | sort | md5sum)
+$A/test-status.sh $F/legado-com-ciclos >/dev/null 2>&1
+t "não escreve no repositório auditado"   "[ \"$ts_antes\" = \"\$(find $F/legado-com-ciclos -type f | sort | md5sum)\" ]"
+
 echo "→ audit / boundary-status (dimensão do baseline)"
 # Regressão: cruzava "src modules" fixo. Repo sem modules/ devolvia ENOENT, não
 # media nada e ainda assim saía 0 — a dimensão do baseline, que é o número que
