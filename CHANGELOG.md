@@ -5,6 +5,24 @@ confiança.
 
 ## [Não lançado]
 
+### Adicionado — migração entre versões tem eval (#10)
+- **`evals/fixtures/harness-0.2.9-instalado/`** — harness completo *gerado pela
+  0.2.9 de verdade* (o `gen-config.sh` e o `gen-baseline.sh` daquela versão, sobre
+  uma cópia de `legado-com-ciclos` com um arquivo acima do teto), com dois
+  arquivos gerados editados à mão depois. Até aqui a idempotência só era medida
+  na mesma versão, e o caminho "nosso, versão velha, intocado → reescreve" nunca
+  tinha rodado com marca realmente antiga.
+- **`57-migracao`** — reinstalar por cima atualiza o que é nosso e intocado,
+  preserva o editado, relata cada pulo (D3 → R10), não afrouxa baseline
+  preexistente (V7 → R7) e `/harness:version` acusa a divergência.
+
+### Corrigido
+- **A config de fronteira gerada nunca migrava.** O `.dependency-cruiser.cjs`
+  era pulado só por existir, mesmo levando a nossa marca: o teste de existência
+  não distinguia a config do harness da do projeto, e a gerada por uma versão
+  anterior ficava congelada para sempre. Agora a que tem marca passa por
+  `write_marked` — reescrita se intocada, pulada e relatada se editada. Config
+  sem marca continua sendo do projeto e continua intocada.
 ### Corrigido — comandos em duas cópias divergentes (#14)
 - `/plan`, `/review`, `/stats` e `/ship` passam a vir de **uma fonte só**
   (`assets/commands/`) e de **um instalador só** (`scripts/gen-commands.sh`),
@@ -25,6 +43,21 @@ confiança.
   árvore de `assets/` sem justificativa declarada em `DUPLICATA_JUSTIFICADA`.
 - Eval `92-comandos`: compara o conjunto instalado nos dois modos e afirma que a
   diferença é só a esperada.
+
+### Adicionado — C5 medido no repositório alvo
+- **`audit/scripts/context-size-status.sh`** — mede as linhas de cada `CLAUDE.md`
+  (raiz ~60, módulo ~15; `.claude/CLAUDE.md` conta como raiz) e sai 1 listando
+  arquivo, linhas, alvo e excesso de cada um que passou. Era leitura do modelo:
+  `detect-stack.sh` só contava quantos `CLAUDE.md` de módulo existiam. A
+  varredura é a do gate de tamanho (`gate-size.sh --measure --ext md`), não um
+  terceiro `find` — um `CLAUDE.md` em `dist/` não é contexto do agente.
+- O relatório do audit ganhou a seção *Tamanho do contexto (C5)*: o excesso é
+  achado com arquivo e número, e vai para *Remover*.
+
+### Corrigido — contagem de CLAUDE.md de módulo
+- `detect-stack.sh → claude_md_module_count` contava `CLAUDE.md` dentro de
+  `dist/`, `build/`, `.next/`… — o `find` próprio só podava `node_modules`. Agora
+  vem da mesma medição.
 
 Instalar tinha porta de entrada e nenhuma de saída. `HARNESS.md` §1 diz que o
 harness pode ser "instalado, revisado ou **removido**", e remover era texto em

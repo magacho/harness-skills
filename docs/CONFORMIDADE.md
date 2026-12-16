@@ -54,7 +54,7 @@ não lê a config de lint do projeto. O critério é o mesmo; a confiança, não
 | # | critério (regra) | validação no repositório alvo | tipo | prova no produto |
 |---|---|---|---|---|
 | 1 | `CLAUDE.md` raiz, e todo comando citado executa `C4 → R1` | `audit/scripts/check-claims.sh` extrai `` `pnpm x` ``, `` `npm run x` ``, `` `make x` `` e `` `./caminho` `` do markdown; confere script em `package.json`, alvo em `Makefile`, e existência + bit de execução do caminho. Exit 3 se houver afirmação falsa. Na instalação, `plan-install.sh` **executa de verdade** `lint` e `typecheck` | **D** | `10-audit-contexto`; `validate.sh` aplica C4 ao próprio produto |
-| 2 | `CLAUDE.md` por módulo, com o que importa e o que não importa `C3 → R1,R4` | contagem: `detect-stack.sh → claude_md_module_count`. Conteúdo: `gen-config.sh --fase 3` deriva a linha "hoje importa" do **grafo real** (adaptador → `jq`), e escreve `NÃO APURADO` quando não conseguiu ler o grafo, em vez de afirmar "não importa nada". A linha "o que este módulo faz" fica em branco de propósito | **D** (grafo) + **IA** (semântica) | `50-retrofit`, `90-scaffold` |
+| 2 | `CLAUDE.md` por módulo, com o que importa e o que não importa `C3 → R1,R4` | contagem: `detect-stack.sh → claude_md_module_count`, pela mesma medição de `context-size-status.sh` (C5). Conteúdo: `gen-config.sh --fase 3` deriva a linha "hoje importa" do **grafo real** (adaptador → `jq`), e escreve `NÃO APURADO` quando não conseguiu ler o grafo, em vez de afirmar "não importa nada". A linha "o que este módulo faz" fica em branco de propósito | **D** (grafo) + **IA** (semântica) | `50-retrofit`, `90-scaffold` |
 | 3 | Nenhuma garantia depende de configuração pessoal `D1 → R8` | por construção: gate, adaptador e baselines são escritos em `.harness/**` versionado, e as permissões em `.claude/settings.json` do projeto — nada mora em config de usuário. Em repositório alheio, é leitura (audit §3.1) | **D** (construção) + **IA** (auditoria) | `50-retrofit` (gate e adaptador dentro do repo) |
 | 4 | Hook por edição assíncrono, silencioso, não escreve no contexto `V1 → R9` | por construção: `async: true` no `settings.json`, `on-edit.sh` sempre sai 0, formatador com saída para `/dev/null`; o hook só registra caminho em `/tmp/cc-touched-$sid-$aid.txt` (shard por agente, V2) | **D** (construção); auditoria **IA** | `55-merge-settings` (a entrada `PostToolUse` sobrevive ao merge) |
 | 5 | Gate de turno filtra por arquivos da sessão e bloqueia de verdade `V3,V4 → R2` | `verify.sh` monta `/tmp/cc-scope-$sid.txt` a partir do rastro dos hooks e passa `--scope` aos dois gates, que filtram por `jq` — fronteira por origem **ou** destino, porque um ciclo novo pode ser relatado pela ponta que a sessão não editou. Lint e typecheck rodam no projeto inteiro e têm a **saída** filtrada (`grep -F -f`). Bloqueio é `exit 2` | **D** | `60-catraca-fronteira`, `70-catraca-tamanho` (ambos exercitam `--scope`) |
@@ -163,9 +163,14 @@ O que o checklist afirma e a implementação ainda não mede:
    antes do hook (P2/A8 → R5) — e o comportamento do casamento de permissão é da
    plataforma, fora do alcance dos evals daqui. O hook cobre a variação
    distraída, que é o caso real.
-3. **C5 (tamanho do `CLAUDE.md`: ~60 linhas na raiz, ~15 no módulo).** Hoje é
-   leitura do modelo, e o oráculo seria o mesmo `awk` que a catraca de tamanho já
-   usa. É o critério mais barato de tornar determinístico.
+3. ~~**C5 (tamanho do `CLAUDE.md`: ~60 linhas na raiz, ~15 no módulo).**~~
+   **Fechada.** `audit/scripts/context-size-status.sh` mede cada `CLAUDE.md` pelo
+   gate de tamanho (`gate-size.sh --measure --ext md`), com a mesma poda e o mesmo
+   `awk`, e sai 1 com arquivo, linhas, alvo e excesso de cada um que passou.
+   `detect-stack.sh → claude_md_module_count` passou a vir da mesma medição, em vez
+   de um `find` que só podava `node_modules`. Eval: `10-audit-contexto`, sobre o
+   fixture `claude-md-inchado`. O que segue sendo leitura é **qual seção sai** —
+   o número diz que sobra, não o quê.
 4. **V5 (anti-loop) e V1 (hook silencioso)** são determinísticos no código e não
    têm eval próprio: um `verify.sh` que passasse a falar no caminho verde não
    reprovaria nada hoje.
@@ -191,6 +196,7 @@ O que o checklist afirma e a implementação ainda não mede:
 No repositório alvo:
 
     <plugin>/skills/audit/scripts/check-claims.sh   .   # C4
+    <plugin>/skills/audit/scripts/context-size-status.sh . # C5
     <plugin>/skills/audit/scripts/size-status.sh    .   # dimensão de V10
     <plugin>/skills/audit/scripts/boundary-status.sh .  # dimensão de V7
     ./.harness/gate-boundaries.sh --json

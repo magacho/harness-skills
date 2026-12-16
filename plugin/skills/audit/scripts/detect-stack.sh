@@ -2,6 +2,7 @@
 # Detecta stack, layout e ferramentas do repositório. Read-only.
 # Saída: JSON em stdout.
 set -uo pipefail
+here="$(cd "$(dirname "$0")" && pwd)"
 root="${1:-.}"; cd "$root" || exit 1
 
 j() { printf '%s' "$1" | sed 's/"/\\"/g'; }
@@ -38,6 +39,12 @@ pm="unknown"
 # instalação — reportava boundary_config=false em repo que tinha a config.
 bcfg=$(has_any .dependency-cruiser.js .dependency-cruiser.cjs \
                .dependency-cruiser.mjs .dependency-cruiser.json)
+
+# Quantos CLAUDE.md de módulo existem vem da mesma medição que diz o tamanho de
+# cada um (C5): um find próprio aqui podava só node_modules, e o mesmo
+# repositório tinha duas respostas — a de cá contava CLAUDE.md dentro de dist/.
+cmods=$("$here/context-size-status.sh" . 2>/dev/null | jq '.modulos // empty' 2>/dev/null)
+[[ -n "$cmods" ]] || cmods=null
 
 # O baseline da catraca é do harness, não da ferramenta (V8 → R7,R12).
 # .dependency-cruiser-known-violations.json é o baseline NATIVO: encontrá-lo não
@@ -76,6 +83,6 @@ cat <<JSON
     "other_agent_configs": $( { [[ -e .cursorrules || -e AGENTS.md || -e .windsurfrules ]] && echo true || echo false; } )
   },
   "ci": $(has .github/workflows),
-  "claude_md_module_count": $(find . -mindepth 2 -name CLAUDE.md -not -path './node_modules/*' 2>/dev/null | wc -l | tr -d ' ')
+  "claude_md_module_count": $cmods
 }
 JSON

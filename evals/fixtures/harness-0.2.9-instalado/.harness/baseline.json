@@ -1,0 +1,17 @@
+[
+  {
+    "destino": "src/cobranca/gigante.js",
+    "origem": "src/cobranca/gigante.js",
+    "regra": "sem-orfaos"
+  },
+  {
+    "destino": "src/comum/data.js",
+    "origem": "src/comum/data.js",
+    "regra": "sem-orfaos"
+  },
+  {
+    "destino": "src/faturamento/faturar.js",
+    "origem": "src/cobranca/cobrar.js",
+    "regra": "sem-ciclos"
+  }
+]
