@@ -44,28 +44,18 @@ esta correção (os outros 3 são guardas contra o exagero da correção).
 | 10 | arquivo de teste domina o "pior" | os seis (hono: 8 dos 10 piores) | o número não distinguia teste de produto | `acima_do_teto_em_teste` separado |
 | 11 | `package_manager: unknown` | flask (`uv.lock`), cobra (`go.mod`) | dimensão não medida | detecta `uv`, `poetry`, `go` e `bun.lock` |
 
-## O que fica em aberto (não corrigido aqui)
+## O que fica para depois — decidido com o dono em 2026-12-16
 
-Declarado, não esquecido. Cada um pede decisão antes de código:
+Não corrigido neste PR; cada ponto tem a decisão registrada e vira trabalho
+próprio.
 
-- **O grafo entre pacotes continua cego** depois da instalação num monorepo que
-  resolve por condição de export própria (excalidraw: `excalidraw-source`). A
-  correção desta rodada faz o `CLAUDE.md` gerado dizer a verdade e o audit dizer
-  que o grafo é parcial; a catraca de fronteira ainda não vê ciclo entre
-  pacotes. Caminho provável: ler `customConditions` do `tsconfig` e passar como
-  `conditionNames` ao dependency-cruiser, com `node_modules` instalado.
-- **O plano "read-only" executa `lint` e `typecheck` do repositório.** Em
-  repositório de terceiro isso é rodar código alheio, e `tsc` incremental pode
-  escrever `.tsbuildinfo`. Nos três repositórios instalados nenhum arquivo
-  rastreado mudou, mas o contrato "não escreve um byte" depende do script do
-  projeto.
-- **Script de typecheck com outro nome não é encontrado** (`test:typecheck` no
-  excalidraw, `typecheck-packages` no trpc), e a ausência não vira pendência.
-- **Arquivo gerado ou vendorizado entra no baseline de tamanho**
-  (`woff2-bindings.ts`, 4051 linhas; `icons.tsx`, 2727). Não há regra
-  genérica que o distinga de god file.
-- `CLAUDE.md`/`AGENTS.md` **de módulo** não passam pelo `check-claims`
-  (`agents_md_module_count` agora os conta: trpc tem um).
+| # | ponto | decisão |
+|---|---|---|
+| 1 | o plano "read-only" executa `lint` e `typecheck` do repositório — código alheio, e `tsc` incremental pode escrever `.tsbuildinfo` | **perguntar antes de rodar**: o plano lista os comandos e só executa com o ok; sem ok, os gates entram como não verificados e a pendência é declarada |
+| 2 | o gate de fronteira não vê ciclo entre pacotes quando o import é pelo nome e não resolve (excalidraw: condição de export `excalidraw-source`) | **mapear pelo nome do pacote** no adaptador: `@escopo/pacote` vira o diretório do pacote, sem depender de `node_modules` |
+| 3 | script de typecheck com outro nome (`test:typecheck`, `typecheck-packages`) não é encontrado, e a ausência não vira pendência | **procurar as variações comuns** (`typecheck`, `type-check`, `check-types`, `*:typecheck`, `typecheck-*`) e **declarar a ausência** quando nenhuma existir |
+| 4 | arquivo gerado ou vendorizado entra no baseline de tamanho (`woff2-bindings.ts`, 4051 linhas) | **excluir por marca de gerado** (`@generated`, `DO NOT EDIT`, `auto-generated`), e o audit lista o que excluiu |
+| 5 | `CLAUDE.md`/`AGENTS.md` de módulo não passam pelo `check-claims` | **verificar relativo ao módulo**: `package.json` e caminhos daquele diretório, falsas por arquivo |
 
 ## Como repetir
 

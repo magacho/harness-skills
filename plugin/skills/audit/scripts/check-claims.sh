@@ -98,7 +98,10 @@ verifica() {
         else
           chave="$cmd $a1"
           if [[ "$cmd" == npm && "$a1" != test && "$a1" != start ]]; then
-            veredito=FALSA; motivo="npm só roda script com 'npm run'"
+            # Fora de test/start, `npm x` é subcomando do npm (view, pkg,
+            # whoami, ...) — a lista é longa e muda. Não sabemos conferir;
+            # acusar seria o falso positivo que o `pnpm install` já foi.
+            veredito=NAO_VERIFICADA; motivo="subcomando do npm, não script"
           else script="$a1"; fi
         fi
         if [[ -z "$veredito" ]]; then

@@ -19,6 +19,9 @@ t "pnpm install não é afirmação falsa"        "! { $A/check-claims.sh $TA ||
 # Decisão fixada: npm test/start sem script é FALSA — o padrão do npm sai com erro.
 NT=$W/npm-test; mkdir -p "$NT"; echo '{"scripts":{}}' > "$NT/package.json"; printf -- '- `npm test`\n' > "$NT/CLAUDE.md"
 t "npm test sem script é FALSA"               "{ $A/check-claims.sh $NT || true; } | grep -q '^FALSA npm test'"
+printf -- '- `npm view foo`\n- `npm pkg get name`\n' >> "$NT/CLAUDE.md"
+t "subcomando do npm não é FALSA"             "{ $A/check-claims.sh $NT || true; } | grep -q '^NAO_VERIFICADA npm view'"
+t "e só o npm test conta como falsa"          "{ $A/check-claims.sh $NT || true; } | grep -q 'falsas=1 '"
 t "binário de dependência não é FALSA"        "{ $A/check-claims.sh $TA || true; } | grep -q '^NAO_VERIFICADA pnpm vitest'"
 t "script de outro pacote não é FALSA"        "{ $A/check-claims.sh $TA || true; } | grep -q '^NAO_VERIFICADA pnpm --filter'"
 t "comando não verificável é declarado (D4)"  "{ $A/check-claims.sh $TA || true; } | grep -q 'nao_verificadas=3'"
