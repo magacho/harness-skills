@@ -23,7 +23,7 @@ O repositório tem **dois planos**, e quase toda confusão vem de misturá-los:
 
 | plano | o que é | onde mora |
 |---|---|---|
-| **produto** | o plugin: duas skills, dois comandos, scripts e assets | `plugin/` |
+| **produto** | o plugin: três skills, dois comandos, scripts e assets | `plugin/` |
 | **harness instalado** | o que as skills escrevem no repositório de quem adota | `.claude/**`, `.harness/**`, `CLAUDE.md` — no repositório alvo |
 | **verificação do produto** | o que prova que o plugin faz o que diz | `scripts/validate.sh`, `evals/`, CI |
 | **norma** | o porquê, as regras e o plano | `docs/` |
@@ -33,19 +33,22 @@ O repositório tem **dois planos**, e quase toda confusão vem de misturá-los:
       commands/                      /harness:version · /harness:stats
       scripts/                       a implementação dos dois comandos
       skills/audit/                  diagnostica, read-only
-        scripts/                     detect-stack · check-claims · boundary-status · size-status · telemetry-status
+        scripts/                     detect-stack · check-claims · outras-ferramentas · module-targets · boundary-status · size-status · context-size-status · telemetry-status
         reference/                   checklist de conformidade · modelo de relatório
       skills/install/                instala, dois modos
-        scripts/                     plan-install · gen-config · gen-commands · gen-baseline · scaffold · smoke-test · instrument-hook · merge-settings.jq
+        scripts/                     plan-install · gen-config · gen-context · gen-commands · gen-agents · gen-baseline · scaffold · smoke-test · instrument-hook · merge-settings.jq
         scripts/adapters/node.sh     o único adaptador de fronteira implementado
         assets/retrofit/hooks/       os quatro hooks, uma cópia para os dois modos
         assets/commands/             /plan, /review, /stats — fonte única dos comandos
+        assets/agents/               architect — fonte única dos subagentes
         assets/gate/                 os dois gates com catraca (fronteira, tamanho)
         assets/telemetry/            emissor e leitor da trilha
         assets/template/             o scaffold do modo B, um projeto TS de quatro módulos
         reference/checkpoints.md     o que exibir e o que perguntar entre as fases
+      skills/remove/                 desinstala, pela marca de versão
+        scripts/                     remove.sh · unmerge-settings.jq
     docs/                            INTENT · HARNESS · PLAN · USAGE · CONFORMIDADE · adapters/ · adr/
-    evals/                           run.sh · cases/ (15 famílias) · fixtures/ (8 repositórios + 1 saída gravada)
+    evals/                           run.sh · cases/ (uma família por arquivo) · fixtures/ (repositórios de teste + uma saída gravada)
     scripts/                         validate.sh · capture-usage.sh
     .github/workflows/validate.yml   CI do próprio produto
 
@@ -67,7 +70,10 @@ o checklist de `HARNESS.md` §12.
 | script | pergunta que responde | regra |
 |---|---|---|
 | `detect-stack.sh` | que stack, que layout, que harness já existe | — (contexto) |
-| `check-claims.sh` | o `CLAUDE.md` afirma comando que não existe? | C4 → R1 |
+| `check-claims.sh` | o `CLAUDE.md` — e `AGENTS.md`, `.cursorrules` e afins — afirma comando que não existe, ou diverge entre eles? | C4 → R1 |
+| `outras-ferramentas.sh` | que instrução de outra ferramenta existe, e quem a lê (ADR 0003) | C4 → R1 |
+| `module-targets.sh` | quais diretórios são módulos e alvos, inclusive em monorepo | C6 → R7 |
+| `context-size-status.sh` | o `CLAUDE.md` passou de ~60 linhas na raiz ou ~15 no módulo? | C5 → R1, R9 |
 | `boundary-status.sh` | quantas violações de fronteira uma catraca congelaria | V7 → R7 |
 | `size-status.sh` | quantos god files, mediana, p95, quantos acima do teto | V10 → R4 |
 | `telemetry-status.sh` | a trilha existe, está ligada, o que registrou | V12, V13 → R6 |
@@ -89,13 +95,23 @@ mecanismo (`PLAN.md` §1, emenda).
 | script | papel |
 |---|---|
 | `plan-install.sh` | read-only: modo, módulos, manifesto, gates que passam hoje, veredito `merece_harness` |
-| `gen-config.sh` | fases 1 e 3: hooks, permissões, `harness.json`, `CLAUDE.md` por módulo. Exige `--owner` (D6) |
+| `gen-config.sh` | porta de entrada das fases 1 e 3: hooks, permissões, `harness.json`. Exige `--owner` (D6) |
+| `gen-context.sh` | fase 3, chamado pelo `gen-config.sh`: `CLAUDE.md` raiz enxuto e um por módulo existente |
 | `gen-commands.sh` | instala `/plan`, `/review`, `/stats` e gera o `/ship`, nos dois modos; a diferença entre modos é derivada do estado do repositório, nunca de segunda cópia |
 | `gen-baseline.sh` | fase 2: congela os dois baselines; recusa se regerar afrouxaria |
 | `scaffold.sh` | modo B: copia o template com os nomes do domínio |
 | `smoke-test.sh` | V9: planta violação nos dois gates, exige reprovação, remove |
 | `instrument-hook.sh` | enxerta telemetria em hook editado à mão, sem mover uma linha dele (D3) |
+| `gen-agents.sh` | instala o `architect` nos dois modos, com os módulos e o gate do repositório real |
 | `merge-settings.jq` | une `settings.json` sem perder `deny` nem hook do projeto; recusa em vez de perder |
+
+### `harness:remove` — desfaz, sempre com confirmação
+
+O inverso da instalação, com a mesma regra (D3 → R10): só sai o que a marca
+`harness-generated: <versão> sha=<hash>` prova que é do harness **e** está
+intocado. Arquivo editado à mão fica e é relatado; arquivo sem marca nunca é
+tocado. `remove.sh <repo>` mostra o manifesto sem escrever; `--apply` remove.
+`unmerge-settings.jq` devolve o `settings.json` ao que era antes da instalação.
 
 ### Comandos do plugin
 
@@ -163,7 +179,7 @@ Uma fonte só, `assets/commands/` + `gen-commands.sh`, para os dois modos.
 
 | papel (`HARNESS.md` §8) | estado |
 |---|---|
-| arquiteto | vem no template do modo B (`.claude/agents/architect.md`); não é instalado no modo A |
+| arquiteto | instalado nos dois modos por `gen-agents.sh`, a partir de `assets/agents/architect.md`, com a fronteira do repositório real |
 | revisor de mudança | não instalado; trabalho manual nos dois modos |
 | testes, segurança | onda 2, não instalados |
 
@@ -177,12 +193,12 @@ vira mecanismo.
 | família | regras | sobre | onde vira mecanismo |
 |---|---|---|---|
 | **P** — princípios | 8 | o que orienta as demais | em todo lugar; P2 e P8 são os mais visíveis (permissão vs. hook; gate é script) |
-| **C** — contexto | 6 | `CLAUDE.md` hierárquico e verdadeiro | `check-claims.sh`; fase 3 do `gen-config.sh` |
+| **C** — contexto | 6 | `CLAUDE.md` hierárquico e verdadeiro | `check-claims.sh`, `context-size-status.sh`; `gen-context.sh` |
 | **E** — especificação | 7 | entender a demanda antes de executar | `/plan` — é etapa da thread principal, sem gate |
 | **V** — verificação | 13 | hooks, gates, catracas, trilha | `on-edit.sh`, `verify.sh`, `gate-*.sh`, `log.sh`, `stats.sh` |
 | **A** — ambiente e autonomia | 9 | produção, segredo, teto de autonomia | `permissions.deny`, `guard-prod.sh`, `harness.json → autonomy_ceiling` |
 | **G** — agentes | 6 | papéis e o que cada um não repete | `architect.md`, `/review` |
-| **D** — distribuição | 6 | idempotência, dono, ausência declarada | marca `harness-generated: <versão> sha=…`, `--owner`, exit 3 |
+| **D** — distribuição | 6 | idempotência, dono, ausência declarada | marca `harness-generated: <versão> sha=…` (que também guia o `harness:remove`), `--owner`, exit 3 |
 | **N** — concorrência | 3 | subagentes e sessões paralelas | shard por sessão e agente no `/tmp` |
 
 O mapa critério-a-critério do checklist §12, com o tipo de validação (D, P, IA,
@@ -216,21 +232,23 @@ sai com o tamanho da trilha que o produziu, e o que vem de transcript é rotulad
 | peça | quando roda | o que prova |
 |---|---|---|
 | `scripts/validate.sh` | todo push (CI) e antes de PR | invariantes do produto: frontmatter, bit de execução, ausência de segredo, versão igual nos quatro lugares, contagem de regras do README, tabela de evals completa, C4 aplicada à própria documentação |
-| `evals/run.sh` | antes de PR (CONTRIBUTING) | as duas skills sobre fixtures reais, sempre em cópia temporária |
+| `evals/run.sh` | antes de PR (CONTRIBUTING) | as três skills sobre fixtures reais, sempre em cópia temporária |
 | `scripts/capture-usage.sh` | ao mudar saída publicada | recaptura as saídas reais que o `USAGE.md` mostra |
 
-### As 15 famílias de eval
+### As famílias de eval
 
 | faixa | casos |
 |---|---|
 | segurança | `05-guard-prod` |
-| audit | `10-audit-contexto`, `15-audit-dimensao` |
-| comandos e contrato | `20-version`, `30-adapter`, `92-comandos` |
-| instalação | `40-plan`, `50-retrofit`, `55-merge-settings` |
+| audit | `10-audit-contexto`, `15-audit-dimensao`, `87-outras-ferramentas` |
+| comandos, agentes e contrato | `20-version`, `30-adapter`, `92-comandos`, `93-agentes` |
+| instalação | `40-plan`, `42-monorepo`, `50-retrofit`, `55-merge-settings`, `57-migracao` |
+| gate de turno | `65-anti-loop`, `67-hook-silencioso` |
 | catracas | `60-catraca-fronteira`, `70-catraca-tamanho` |
 | trilha | `75-telemetria` |
 | degradação e greenfield | `80-sem-adaptador`, `90-scaffold` |
 | ponta a ponta | `95-fumaca` |
+| remoção | `97-remocao` |
 
 O que cada um prova está em `evals/README.md`. Duas notas de ambiente: os casos
 de `dependency-cruiser` são **pulados com motivo** sem rede, e os de permissão
@@ -248,10 +266,8 @@ justificativa em `PLAN.md` §9 e `CONFORMIDADE.md` §6.
 | adaptador de fronteira para Python, JVM, Go | não; o contrato de quatro verbos está escrito em `docs/adapters/` |
 | **gate de teste** | **não.** Nenhum hook roda a suíte. Teste aparece só como pergunta no `/plan` ("qual teste"), como item de leitura no `/review` ("testes ausentes") e como `pnpm test` no `/ship` gerado para o modo B. O modo A não roda teste em nenhum momento |
 | **gate de cobertura** | **não.** Nenhum script mede, compara ou congela cobertura. `coverage/` aparece só na lista de poda da varredura |
-| roster completo | só o `architect`, e só no modo B |
+| roster completo | só o `architect`; revisor de mudança, testes e segurança não |
 | varredura de segredo no repositório alvo | não; as permissões impedem ler `.env`, não detectam credencial commitada |
-| C5 (tamanho do `CLAUDE.md`) determinístico | não na 0.3.0; leitura do modelo |
-| eval de V1 e V5 | não na 0.3.0 |
 | piloto e repositório de terceiro | parcial: um avaliador externo, um defeito grave encontrado |
 
 As duas linhas em negrito são o ponto de partida da proposta em

@@ -438,6 +438,19 @@ while IFS= read -r c; do
     || err "evals/README.md não lista o caso $c"
 done < <(basename -s .sh -a evals/cases/*.sh)
 
+echo "→ o mapa da estrutura lista todos os casos e todas as skills"
+# O ESTRUTURA.md nasceu com "14 famílias" num repositório de 15. Lista em vez de
+# número, e a lista é conferida aqui.
+while IFS= read -r c; do
+  grep -q "\`$c\`" docs/ESTRUTURA.md \
+    || err "docs/ESTRUTURA.md não lista o caso de eval $c"
+done < <(basename -s .sh -a evals/cases/*.sh)
+for sk in plugin/skills/*/; do
+  sk=$(basename "$sk")
+  grep -q "harness:$sk" docs/ESTRUTURA.md \
+    || err "docs/ESTRUTURA.md não descreve a skill harness:$sk"
+done
+
 echo "→ o USAGE publica saída da versão atual, não de quatro releases atrás"
 [[ -x scripts/capture-usage.sh ]] || err "capture-usage.sh ausente: recapturar volta a ser trabalho manual"
 while IFS= read -r stale; do
