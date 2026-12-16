@@ -5,7 +5,7 @@ uma mudança passa depois que o harness está instalado, e por onde o próprio h
 Não cria regra: cada passo aponta para a regra de `HARNESS.md` que o sustenta.
 
 Se divergir do código, o código manda e esta página está velha. Alinhado a
-`HARNESS.md` v2.2 · produto v0.3.0.
+`HARNESS.md` v2.2 · produto v0.4.0.
 
 | diagrama | pergunta que responde |
 |---|---|
