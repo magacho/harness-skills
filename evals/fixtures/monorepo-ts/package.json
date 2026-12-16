@@ -1,0 +1,7 @@
+{
+  "name": "fixture-monorepo-ts",
+  "private": true,
+  "workspaces": ["packages/*", "apps/*"],
+  "scripts": { "lint": "echo 'lint verde'" },
+  "devDependencies": { "typescript": "^5" }
+}

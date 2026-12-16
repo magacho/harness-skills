@@ -9,7 +9,7 @@
     {
       "name": "harness",
       "source": "./plugin",
-      "description": "Audita (read-only) e instala harness em repositórios novos e legados: hooks, permissões, catraca de violações e CLAUDE.md hierárquico."
+      "description": "Audita (read-only), instala e remove harness em repositórios novos e legados: hooks, permissões, catraca de violações e CLAUDE.md hierárquico."
     }
   ]
 }

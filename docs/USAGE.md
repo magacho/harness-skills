@@ -150,7 +150,8 @@ inventar uma arquitetura para medir contra.
 
 `violacoes` é o número que decide se a catraca de fronteira é obrigatória. O script detecta
 os alvos reais do repositório — `modules`, `packages`, `apps`, `libs`,
-`services` ou `src` — e usa o adaptador pelos quatro verbos, o mesmo mecanismo
+`services` e `src`, **todos** os que têm código, não só o primeiro: num monorepo
+`packages/` e `apps/` entram juntos — e usa o adaptador pelos quatro verbos, o mesmo mecanismo
 da instalação. Sonda o grafo **sem escrever nada** no repositório auditado.
 
 Quando não consegue medir, sai com código **3** e diz por quê, em vez de

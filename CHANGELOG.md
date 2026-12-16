@@ -131,6 +131,64 @@ confiança.
   `harness.json`; `async:true` no `settings.json` instalado.
 - Fecha a lacuna §6.4 do `CONFORMIDADE.md`.
 
+Instalar tinha porta de entrada e nenhuma de saída. `HARNESS.md` §1 diz que o
+harness pode ser "instalado, revisado ou **removido**", e remover era texto em
+relatório. Para um produto que escreve em repositório alheio, isso é lacuna de
+adoção: quem hesita em instalar hesita porque não sabe como sair.
+
+### Adicionado — `harness:remove`
+- **`scripts/remove.sh <repo>`** mostra o manifesto, read-only; com `--apply`,
+  remove. A decisão é a marca de versão que a instalação já escrevia: marca com
+  hash que bate sai; marca com hash divergente fica e é relatada (D3 → R10);
+  sem marca, nunca é tocado. Só olha a fronteira de §1 — `CLAUDE.md`,
+  `.claude/**`, `.harness/**` e a config de fronteira registrada —, então
+  código-fonte com a nossa marca continua intocado.
+- **`.claude/settings.json` volta byte a byte** quando o projeto não o editou
+  depois da instalação, e é **podado** quando editou: sai `_harness`, sai o
+  registro dos hooks que saem, sai o `allow` e o `deny` que acrescentamos — e
+  fica tudo o que o projeto escreveu, inclusive depois. Hook editado à mão fica
+  no disco **e registrado**: desregistrá-lo desligaria a regra do time.
+- Arquivo que fica e cita `.harness/` é apontado como instrução falsa (C4).
+- Eval `97-remocao`: instala, remove, e compara a árvore com o fixture byte a
+  byte, menos o `CLAUDE.md` editado à mão, que sobrevive.
+
+### Mudado — a instalação passa a deixar o caminho de volta
+- **A fase 1 guarda o `settings.json` original** em
+  `.harness/settings.antes.json` (ou `.ausente`) na primeira instalação, e o que
+  ela mescla em `.harness/settings.harness.json`. O merge ordena e reformata o
+  arquivo; sem o original, desfazer não teria como ser byte a byte. Instalação
+  anterior a este registro é removida por poda, e as negações que talvez sejam
+  nossas **ficam** e vão para o relatório: apagá-las poderia afrouxar uma trava
+  do projeto (A7 → R5).
+- **`/plan`, `/review`, `/stats` e `/ship` saem com marca**, como comentário
+  YAML logo depois do `---` do frontmatter, posta pelo `gen-commands.sh` (a
+  fonte única do #14), nos dois modos. Sem ela não havia como distinguir o
+  comando que instalamos do que o projeto escreveu.
+- **`/ship` deixou de sobrescrever o do projeto.** Era reescrito em toda
+  instalação, sem marca, por cima do que existisse. Agora segue D3 como o resto;
+  o `ship.md` sem marca idêntico ao que a 0.3.0 gerava (fora a lista de gates do
+  passo 1) é reconhecido como legado e regerado; editado em qualquer outra
+  linha, fica.
+
+### Corrigido — monorepo com metade fora do gate (#9)
+- **Monorepo ficava com metade fora do gate.** `plan-install.sh` e
+  `boundary-status.sh` paravam no primeiro diretório-pai que casava: com
+  `packages/` e `apps/`, só `packages/` entrava em `boundary.targets`,
+  `size.targets` e no contexto, e o gate reportava verde sobre o que olhou.
+  Agora entram **todos** os pais com código, e um `CLAUDE.md` por pacote.
+  Muda o plano de quem tem mais de um pai, mesmo sem ser monorepo (`src/` com
+  `modules/`, `libs/` com `services/`): os alvos passam a incluir todos. Uma
+  reinstalação nesses repositórios amplia `boundary.targets` e `size.targets`.
+
+### Adicionado — detecção única de alvos (#9)
+- **`audit/scripts/module-targets.sh`** — detecção única de módulos e alvos,
+  chamada pelo plano e pelo audit em vez de dois laços que divergiam.
+- **Pendência `D4 → R10` de workspace sem links**: repositório com
+  `workspaces` (ou `pnpm-workspace.yaml`) e sem os links em `node_modules/` tem import por
+  nome de pacote fora do grafo. O plano diz isso; o audit avisa
+  `WORKSPACES_SEM_LINKS` e trata a contagem como piso.
+- **`42-monorepo`** e o fixture `monorepo-ts/` — formato 2 do `PLAN.md` §7.
+
 ## [0.3.0] — 2026-08-27
 
 O harness instalava quatro hooks e dois gates, e **nenhum deixava rastro**. O

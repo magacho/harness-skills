@@ -26,6 +26,7 @@ com leitura manual: menos confiável e não reproduzível entre execuções.
 ./scripts/check-claims.sh <repo>       # regra C4: as afirmações são verdadeiras? (CLAUDE.md e AGENTS.md & cia.)
 ./scripts/context-size-status.sh <repo> # regra C5: linhas de cada CLAUDE.md contra o alvo
 ./scripts/boundary-status.sh <repo>    # grafo e dimensão do baseline
+./scripts/module-targets.sh <repo>     # módulos e alvos: TODOS os pais que casam (monorepo)
 ./scripts/size-status.sh <repo>        # god files: mediana, p95, quantos acima do teto
 ./scripts/telemetry-status.sh <repo>   # a trilha: existe? liga? o que registrou? (V12)
 ```
@@ -46,6 +47,12 @@ teto precisa ser discutido antes de instalar, não depois. Ele também sai com
 sem diretório de código reconhecido, ou adaptador que cruzou zero módulo. Isso
 **não é "sem violações"**: é dimensão desconhecida. Relate como lacuna e não
 conclua nada sobre a catraca a partir dela.
+
+Num monorepo, os alvos são **todos** os diretórios-pai que têm pacote com código
+(`packages/` *e* `apps/`, não só o primeiro). Se o repositório declara
+workspaces e faltam os links dos pacotes em `node_modules/`, o script avisa `WORKSPACES_SEM_LINKS` em
+`stderr`: import por nome de pacote fica sem resolver, e a contagem é um **piso**.
+Diga isso no relatório junto do número.
 
 `telemetry-status.sh` responde o que nenhuma leitura de arquivo responde: **o
 que os hooks efetivamente pegaram**. Ele não reimplementa nada — chama o mesmo
