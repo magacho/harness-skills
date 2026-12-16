@@ -5,6 +5,15 @@ confiança.
 
 ## [Não lançado]
 
+### Documentação — mapa da estrutura e proposta de gates de teste
+- `docs/ESTRUTURA.md`: mapa das peças existentes (skills, scripts, hooks, gates,
+  catracas, regras por família, trilha, evals) e do que não existe. `validate.sh`
+  confere que ele lista todo caso de eval e toda skill.
+- `docs/propostas/gates-de-teste.md`: família T (T1–T9) para teste e cobertura,
+  aprovada com os defaults e ainda não incorporada ao `HARNESS.md`.
+- `ops/CLAUDE.md` do template cai de 19 para 15 linhas, dentro do alvo de módulo
+  de C5. Mesmo conteúdo, sem a frase introdutória que a tabela já dizia.
+
 ### Adicionado — instrução de outra ferramenta vira achado (#11, ADR 0003)
 - `detect-stack.sh` ganha `instrucoes_de_outras_ferramentas`: `AGENTS.md`,
   `.cursorrules`, `.cursor/rules/*`, `.github/copilot-instructions.md`,
