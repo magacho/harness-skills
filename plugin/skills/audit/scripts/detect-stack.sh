@@ -43,8 +43,10 @@ bcfg=$(has_any .dependency-cruiser.js .dependency-cruiser.cjs \
 # Quantos CLAUDE.md de módulo existem vem da mesma medição que diz o tamanho de
 # cada um (C5): um find próprio aqui podava só node_modules, e o mesmo
 # repositório tinha duas respostas — a de cá contava CLAUDE.md dentro de dist/.
-cmods=$("$here/context-size-status.sh" . 2>/dev/null | jq '.modulos // empty' 2>/dev/null)
-[[ -n "$cmods" ]] || cmods=null
+# Exit 1 (CLAUDE.md acima do alvo) ainda traz o JSON. Exit 3 (medição não rodou)
+# vira null, e o stderr do script passa: null sem motivo seria falha silenciosa.
+cmods=$("$here/context-size-status.sh" . | jq '.modulos // empty' 2>/dev/null)
+[[ -n "$cmods" ]] || { cmods=null; echo "detect-stack: claude_md_module_count NÃO APURADO." >&2; }
 
 # O baseline da catraca é do harness, não da ferramenta (V8 → R7,R12).
 # .dependency-cruiser-known-violations.json é o baseline NATIVO: encontrá-lo não

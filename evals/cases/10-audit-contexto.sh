@@ -65,6 +65,14 @@ python3 -c "open('$CB/dist/CLAUDE.md','w').write(chr(10).join(['x']*500)+chr(10)
 cp "$CB/dist/CLAUDE.md" "$CB/node_modules/x/CLAUDE.md"
 t "CLAUDE.md em dist/ e node_modules/ não entra" "{ $CS $CB || true; } | jq -e '.modulos==2 and (.acima_do_alvo|length)==2'"
 t "detect-stack conta pela mesma medição" "$A/detect-stack.sh $CB | jq -e '.claude_md_module_count==2'"
+# .claude/CLAUDE.md carrega no lugar do da raiz: vale o alvo de 60, não o de 15.
+CC=$W/claude-md-dot; cp -a "$CI" "$CC"; mkdir -p "$CC/.claude"; mv "$CC/CLAUDE.md" "$CC/.claude/CLAUDE.md"
+t ".claude/CLAUDE.md conta como raiz"     "{ $CS $CC || true; } | jq -e '.acima_do_alvo[] | select(.arquivo==\".claude/CLAUDE.md\" and .escopo==\"raiz\" and .alvo==60)'"
+# Sem o gate, a medição não roda: exit 3, e o detect-stack diz que não apurou.
+CG=$W/sem-gate; mkdir -p "$CG/skills/audit/scripts"; cp "$A"/context-size-status.sh "$A"/detect-stack.sh "$CG/skills/audit/scripts/"
+t "sem o gate, a medição sai 3"           "$CG/skills/audit/scripts/context-size-status.sh $CI; [ \$? -eq 3 ]"
+t "e o detect-stack diz que não apurou"   "$CG/skills/audit/scripts/detect-stack.sh $CI 2>&1 >/dev/null | grep -q 'NÃO APURADO'"
+t "com null, não com um número"           "$CG/skills/audit/scripts/detect-stack.sh $CI 2>/dev/null | jq -e '.claude_md_module_count==null'"
 
 echo "→ audit / read-only"
 before=$(find $T $F -type f -newermt '-1 second' 2>/dev/null | wc -l)
