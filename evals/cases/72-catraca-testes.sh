@@ -32,7 +32,12 @@ t "pytest também é contado" \
   "jq -e '.[\"py/test_conta.py\"]=={casos:2,pulados:1,focados:0}' $B"
 t "Go: conta TestXxx(t *testing.T), não TestMain nem Testimony" \
   "mkdir -p $W/tc-go && printf 'func TestA(t *testing.T) {}\\nfunc TestMain(m *testing.M) {}\\nfunc Testimony(t *testing.T) {}\\nfunc TestB(t *testing.T) { t.Skip() }\\n' > $W/tc-go/x_test.go \
-   && $G --measure --root $W/tc-go | grep -qP '^2\\t1\\t0\\tx_test.go$'"
+   && $G --measure --root $W/tc-go | grep -qP '^2\\t1\\t0\\t0\\tx_test.go$'"
+t "Python: só o skip incondicional é pulado; skipif/xfail são condicionais" \
+  "mkdir -p $W/tc-py && printf 'import pytest, unittest\\n@pytest.mark.skip(reason=\"x\")\\ndef test_a(): pass\\n@pytest.mark.skipif(True, reason=\"y\")\\ndef test_b(): pass\\n@pytest.mark.xfail\\ndef test_c(): pass\\n@unittest.skipIf(True, \"z\")\\ndef test_d(): pass\\ndef test_e(): pytest.skip(\"w\")\\n' > $W/tc-py/test_cond.py \
+   && $G --measure --root $W/tc-py | grep -qP '^5\\t2\\t0\\t3\\ttest_cond.py$'"
+t "skipif novo não reprova a catraca"    "printf '@pytest.mark.skipif(True, reason=\"so local\")\\ndef test_c(): pass\\n' >> $Z/py/test_conta.py && $G && jq -e '.[\"py/test_conta.py\"].pulados==1' $B"
+t "skip incondicional novo reprova"      "( cp $Z/py/test_conta.py $W/tc-py.bak && printf '@pytest.mark.skip\\ndef test_d(): pass\\n' >> $Z/py/test_conta.py; ! $G; r=\$?; cp $W/tc-py.bak $Z/py/test_conta.py; exit \$r )"
 t "arquivo que não é de teste fica fora"  "jq -e 'has(\"src/comum/moeda.js\")|not' $B"
 
 sed -i 's/test("recusa/test.skip("recusa/' "$Z/test/cobrar.test.js"

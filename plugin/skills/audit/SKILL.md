@@ -48,6 +48,8 @@ teto precisa ser discutido antes de instalar, não depois. Ele também sai com
 da catraca de testes (T4), então o número é o que a instalação vai congelar.
 Relate `pulados` e `focados` com os arquivos de `com_pulado_ou_focado` — skip
 esquecido é teste que ninguém percebeu que saiu, e vai para *Corrigir*.
+`condicionais` (`skipif`, `xfail` em Python) é só informação: a catraca não os
+conta, porque dependem de condição ou ainda rodam.
 `razao_teste_codigo` baixo, sem runner ou sem `ci_roda_teste` vai para
 *Adicionar*, como dimensão, nunca como meta de cobertura. `ci_roda_teste: null`
 quer dizer que não há CI, não que o CI não roda teste. Código 3 é dimensão

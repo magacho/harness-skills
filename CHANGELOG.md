@@ -14,6 +14,9 @@ confiança.
   Arquivo de teste apagado reprova mesmo fora do escopo da sessão: `rm` não
   passa pelo hook de edição — e por isso o `verify.sh` roda a catraca de testes
   também quando o escopo da sessão está vazio. Go conta só `TestXxx(t *testing.T)`.
+  Em Python, pulado é só o skip incondicional (`@pytest.mark.skip`,
+  `@unittest.skip`, `pytest.skip(`); `skipif` e `xfail` ficam fora da catraca e
+  o audit os relata como `condicionais`.
 - Os três gates (`gate-tests-count`, `gate-size`, `gate-boundaries`) saem 64 com
   argumento faltando (`--scope` sem valor, `--rename a`). Antes, `shift` falhava
   sem consumir nada e o laço de argumentos girava para sempre.

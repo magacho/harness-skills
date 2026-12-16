@@ -78,7 +78,8 @@ jq -n --arg f "$fontes" --arg c "$casos" --arg st "$script_test" \
       --argjson cob "$(arr ${cob[@]+"${cob[@]}"})" \
       --argjson ci "$(arr ${ci[@]+"${ci[@]}"})" --argjson cit "$ci_teste" '
   ($c | split("\n") | map(select(length > 0) | split("\t"))
-      | map({arquivo: .[3], casos: (.[0]|tonumber), pulados: (.[1]|tonumber), focados: (.[2]|tonumber)})) as $t
+      | map({arquivo: .[4], casos: (.[0]|tonumber), pulados: (.[1]|tonumber), focados: (.[2]|tonumber),
+                condicionais: (.[3]|tonumber)})) as $t
   | ($f | split("\n") | map(select(length > 0))) as $src
   | ($t | map(.arquivo)) as $tf
   | ($src | map(select(. as $s | $tf | index($s) | not)) | length) as $codigo
@@ -89,6 +90,7 @@ jq -n --arg f "$fontes" --arg c "$casos" --arg st "$script_test" \
       casos: ([$t[].casos] | add // 0),
       pulados: ([$t[].pulados] | add // 0),
       focados: ([$t[].focados] | add // 0),
+      condicionais: ([$t[].condicionais] | add // 0),
       razao_teste_codigo: (if $codigo == 0 then null
                            else (($t | length) / $codigo * 100 | round / 100) end),
       cobertura_configurada: $cob,

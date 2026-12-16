@@ -27,7 +27,7 @@
 #   .harness/gate-tests-count.sh --init [--force]   grava o baseline (fase 2)
 #   .harness/gate-tests-count.sh --rename a b       move a entrada de um arquivo renomeado
 #   .harness/gate-tests-count.sh --defaults         padrões de arquivo e de caso
-#   .harness/gate-tests-count.sh --measure --root D "casos pulados focados caminho" (TSV)
+#   .harness/gate-tests-count.sh --measure --root D "casos pulados focados condicionais caminho" (TSV)
 #
 # A varredura de arquivo é a do gate de tamanho (`--measure`): a lista de poda
 # é uma só no harness, e um terceiro `find` foi o defeito de 0.2.7.
@@ -50,7 +50,11 @@ JS_CASO='(^|[^.[:alnum:]_$])[xf]?(it|test)([.](each|concurrent|sequential|skip|t
 JS_PULADO='(^|[^.[:alnum:]_$])(x(it|test|describe)[[:space:]]*\(|(it|test|describe)[.](skip|todo)([^[:alnum:]_]|$))'
 JS_FOCADO='(^|[^.[:alnum:]_$])(f(it|describe)[[:space:]]*\(|(it|test|describe)[.]only([^[:alnum:]_]|$))'
 PY_CASO='^[[:space:]]*(async[[:space:]]+)?def[[:space:]]+test'
-PY_PULADO='@(pytest[.]mark[.](skip|skipif|xfail)|unittest[.]skip)|pytest[.]skip\('
+# Python: pulado é só o skip incondicional. `skipif`/`skipUnless` e `xfail`
+# dependem de condição ou ainda rodam; ficam fora da catraca e o audit só os
+# relata, como informação (`condicionais`).
+PY_PULADO='@(pytest[.]mark[.]skip|unittest[.]skip)([^[:alnum:]_]|$)|(^|[^[:alnum:]_.])pytest[.]skip\('
+PY_CONDICIONAL='@(pytest[.]mark[.](skipif|xfail)|unittest[.](skipIf|skipUnless|expectedFailure))([^[:alnum:]_]|$)|(^|[^[:alnum:]_.])pytest[.]xfail\('
 # Go: o que `go test` roda — TestXxx(t *testing.T). TestMain recebe *testing.M
 # e não é caso; Testimony (minúscula depois de Test) não é rodado.
 GO_CASO='^func[[:space:]]+Test([^a-z(][^(]*)?\([[:space:]]*[[:alnum:]_]+[[:space:]]+\*testing[.]T[[:space:]]*\)'
@@ -94,30 +98,32 @@ conta() {  # conta <arquivo> <ERE> → ocorrências
   grep -oE -- "$2" "$1" 2>/dev/null | wc -l | tr -d ' '
 }
 
-medir() {  # medir <raiz> <alvos-csv> → "casos<TAB>pulados<TAB>focados<TAB>caminho"
-  local r="$1" t="$2" rel l c p f
+medir() {  # medir <raiz> <alvos-csv> → "casos<TAB>pulados<TAB>focados<TAB>condicionais<TAB>caminho"
+  local r="$1" t="$2" rel l c p f k
   local exts; exts="$(IFS=,; echo "${EXT_JS[*]}"),py,go"
   [[ -x "$gate_size" ]] || { echo "gate: varredura indisponível ($gate_size ausente)." >&2; return 3; }
   while IFS=$'\t' read -r _ rel; do
     l=$(linguagem "$rel"); [[ -n "$l" ]] || continue
+    k=0
     case "$l" in
       js) c=$(conta "$r/$rel" "$JS_CASO"); p=$(conta "$r/$rel" "$JS_PULADO"); f=$(conta "$r/$rel" "$JS_FOCADO") ;;
-      py) c=$(conta "$r/$rel" "$PY_CASO"); p=$(conta "$r/$rel" "$PY_PULADO"); f=0 ;;
+      py) c=$(conta "$r/$rel" "$PY_CASO"); p=$(conta "$r/$rel" "$PY_PULADO"); f=0
+          k=$(conta "$r/$rel" "$PY_CONDICIONAL") ;;
       go) c=$(conta "$r/$rel" "$GO_CASO"); p=$(conta "$r/$rel" "$GO_PULADO"); f=0 ;;
     esac
-    printf '%s\t%s\t%s\t%s\n' "$c" "$p" "$f" "$rel"
+    printf '%s\t%s\t%s\t%s\t%s\n' "$c" "$p" "$f" "$k" "$rel"
   done < <("$gate_size" --measure --root "$r" --targets "$t" --ext "$exts" --exclude '*.d.ts')
 }
 
 if [[ $defaults -eq 1 ]]; then
   jq -n --arg jc "$JS_CASO" --arg jp "$JS_PULADO" --arg jf "$JS_FOCADO" \
-        --arg pc "$PY_CASO" --arg pp "$PY_PULADO" --arg gc "$GO_CASO" --arg gp "$GO_PULADO" \
+        --arg pc "$PY_CASO" --arg pp "$PY_PULADO" --arg pk "$PY_CONDICIONAL" --arg gc "$GO_CASO" --arg gp "$GO_PULADO" \
         --argjson ext "$(printf '%s\n' "${EXT_JS[@]}" | jq -R . | jq -s .)" '
     { arquivos: { js: {extensoes: $ext, nomes: ["*.test.*", "*.spec.*", "__tests__/**"]},
                   py: {nomes: ["test_*.py", "*_test.py"]},
                   go: {nomes: ["*_test.go"]} },
       padroes:  { js: {caso: $jc, pulado: $jp, focado: $jf},
-                  py: {caso: $pc, pulado: $pp, focado: null},
+                  py: {caso: $pc, pulado: $pp, focado: null, condicional: $pk},
                   go: {caso: $gc, pulado: $gp, focado: null} },
       targets: ["."] }'
   exit 0
@@ -157,7 +163,7 @@ fi
 # --- medição ---------------------------------------------------------------
 bruto=$(medir "$root" "$targets") || exit 3
 atual=$(jq -R -s 'split("\n") | map(select(length > 0) | split("\t"))
-          | map({(.[3]): {casos: (.[0]|tonumber), pulados: (.[1]|tonumber), focados: (.[2]|tonumber)}})
+          | map({(.[4]): {casos: (.[0]|tonumber), pulados: (.[1]|tonumber), focados: (.[2]|tonumber)}})
           | add // {}' <<<"$bruto")
 
 # Afrouxa = algum número do baseline ficaria mais frouxo, ou uma entrada some.

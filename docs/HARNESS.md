@@ -260,7 +260,8 @@ reprova, falha antiga não. O baseline só encolhe.
 
 **T4 — O número de casos não desce.** `→ R2, R7`
 Catraca de grandeza por arquivo de teste: casos não caem, pulados e focados não
-sobem. `.skip`, `xit`, `.only`, `@pytest.mark.skip` e `t.Skip` contam. Conta por
+sobem. `.skip`, `xit`, `.only`, `@pytest.mark.skip` e `t.Skip` contam. Skip
+condicional (`skipif`, `xfail`) fica fora da catraca: o audit só o relata. Conta por
 padrão textual, sem runner — vale onde não há T1. Afrouxar exige `--force`.
 
 *Por que:* é a regra que torna T1 seguro. Sem ela, gate de teste ensina o agente
