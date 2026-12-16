@@ -79,7 +79,10 @@ cada pacote sob os alvos, monta um mapa nome → diretório (o `src/` do pacote,
 quando existe) e passa à ferramenta por uma config temporária fora do
 repositório, que estende a do projeto e só acrescenta o mapa. A
 `enhancedResolveOptions` não aceita `alias`; o mapa vai por
-`options.webpackConfig`. O repositório não é tocado e nada é instalado.
+`options.webpackConfig`. O repositório não é tocado e nada é instalado. Limite:
+entra no mapa só o pacote em `<alvo>/*/package.json`, um nível abaixo do alvo;
+pacote aninhado mais fundo continua sem resolver e sai como `GRAFO_PARCIAL`.
+Projeto que já passa `webpackConfig` própria fica sem o mapa: a dele manda.
 
 ## Adicionando um adaptador
 
