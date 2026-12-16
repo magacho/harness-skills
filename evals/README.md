@@ -37,6 +37,7 @@ os mesmos).
 | `92-comandos` | os dois modos instalam os comandos da mesma fonte; a diferença é só a derivada do estado |
 | `93-agentes` | o `architect` vai para os dois modos, de uma fonte só, com a fronteira do repositório real; citar subagente inexistente é instrução falsa |
 | `95-fumaca` | V9 de ponta a ponta, com a ferramenta de verdade |
+| `97-remocao` | `harness:remove`: instala, remove, e a árvore volta byte a byte — menos o arquivo editado à mão |
 
 **Cada caso monta o próprio repositório**, por `legado_instalado <nome>`. Antes
 havia um `$W/legado` atravessando meia suíte: a ordem dos blocos era carregada e

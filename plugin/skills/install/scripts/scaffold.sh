@@ -153,7 +153,7 @@ fi
 # A lista do /ship é o que o template declara no package.json, os dois gates
 # incluídos. `pnpm boundaries`/`pnpm size` seriam o mesmo gate por outro nome;
 # citamos o script, como no modo A, para os dois /ship lerem igual.
-if cmds=$("$here/gen-commands.sh" "$root" \
+if cmds=$("$here/gen-commands.sh" "$root" --versao "$VERSION" \
       --verificado "pnpm typecheck" --verificado "pnpm lint" \
       --verificado ".harness/gate-boundaries.sh" --verificado ".harness/gate-size.sh" \
       --verificado "pnpm test"); then

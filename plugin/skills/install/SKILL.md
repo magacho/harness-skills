@@ -101,6 +101,12 @@ Quatro coisas para conferir na saída e relatar:
 - **`pendencias`** — leia em voz alta, uma por uma. Ausência declarada é
   requisito (D4 → R10), não rodapé.
 
+A fase 1 guarda também o que o `harness:remove` precisa para desfazê-la:
+`.harness/settings.antes.json` (o `settings.json` de antes da **primeira**
+instalação, nunca reescrito) e `.harness/settings.harness.json` (o que foi
+mesclado). Não apague nenhum dos dois: sem eles a remoção só consegue podar, e
+deixa para trás as negações que não sabe de quem são.
+
 Aceite da fase: o gate roda, passa hoje, e reprova violação plantada.
 
 ### Fase 2 — a catraca

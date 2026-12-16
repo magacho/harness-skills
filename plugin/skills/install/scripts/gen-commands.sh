@@ -3,7 +3,7 @@
 # para os dois modos: gen-config.sh (A) e scaffold.sh (B) chamam este, e nenhum
 # dos dois tem cópia própria de comando.
 #
-#   gen-commands.sh <repo> [--verificado "<comando>"]...
+#   gen-commands.sh <repo> [--versao <v>] [--verificado "<comando>"]...
 #
 # Saída: {"escritos": [...], "pulados": [...]} em stdout.
 #
@@ -25,18 +25,57 @@ set -uo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 src="$here/../assets/commands"
 
-repo=""; verificados=()
+repo=""; verificados=(); versao=""
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --verificado) verificados+=("$2"); shift 2 ;;
+    --versao) versao="$2"; shift 2 ;;
     -*) echo "argumento desconhecido: $1" >&2; exit 64 ;;
     *) repo="$1"; shift ;;
   esac
 done
 root="$(cd "${repo:?uso: gen-commands.sh <repo> [--verificado <cmd>]...}" && pwd)"
 
+[[ -n "$versao" ]] || versao=$(jq -r '.version // "?"' "$here/../../../.claude-plugin/plugin.json" 2>/dev/null || echo "?")
+
 escritos=(); pulados=()
 mkdir -p "$root/.claude/commands"
+
+# Todo comando sai com a marca de versão, como os hooks e os gates (D3 → R10):
+# sem ela não há como distinguir o /plan que instalamos do /plan que o projeto
+# escreveu — nem para reinstalar sem estragar customização, nem para o
+# harness:remove levar o comando junto com o que ele cita. A marca entra logo
+# depois do `---` do frontmatter, como comentário YAML; o hash é do corpo sem a
+# linha da marca, o mesmo cálculo do gen-config.sh.
+DESC_SHIP="description: Prepara o PR — verifica, resume, entrega"
+escreve_marcado() {  # escreve_marcado <nome> < corpo
+  local rel=".claude/commands/$1.md" dest="$root/.claude/commands/$1.md" corpo sha rec cur
+  corpo=$(cat)
+  if [[ -e "$dest" ]]; then
+    if ! grep -q 'harness-generated:' "$dest"; then
+      # Até a 0.3.0 o /ship era reescrito em toda instalação, sem marca. Um
+      # ship.md sem marca igual ao nosso, fora a lista do passo 1 (que muda com
+      # os gates), é esse legado: é nosso. Editado em qualquer outra linha, fica.
+      sem_lista() { sed '/^1\. /,/^2\. /{/^2\. /!d;}'; }
+      if [[ "$1" != ship ]] || [[ "$(sem_lista < "$dest")" != "$(sem_lista <<<"$corpo")" ]]; then
+        pulados+=("$rel — já existe e não é nosso; comando do projeto manda")
+        return 0
+      fi
+    else
+      rec=$(grep -o 'sha=[0-9a-f]*' "$dest" | head -1 | cut -d= -f2)
+      cur=$(grep -v 'harness-generated:' "$dest" | sha256sum | cut -c1-16)
+      if [[ -n "$rec" && "$rec" != "$cur" ]]; then
+        pulados+=("$rel — gerado por nós e editado depois; customização preservada")
+        return 0
+      fi
+    fi
+  fi
+  sha=$(printf '%s\n' "$corpo" | sha256sum | cut -c1-16)
+  { head -1 <<<"$corpo"
+    printf '# harness-generated: %s sha=%s\n' "$versao" "$sha"
+    tail -n +2 <<<"$corpo"; } > "$dest"
+  escritos+=("$rel")
+}
 
 # Resolve os blocos condicionais contra o estado do repositório: mantém o miolo
 # quando o caminho existe, some com o bloco inteiro (e a linha em branco que o
@@ -61,19 +100,15 @@ renderiza() {  # renderiza <asset>
   done < "$1"
 }
 
+# Sem pipeline: pipeline roda a função em subshell e perde o relatório.
 for c in plan review stats; do
-  if [[ -e "$root/.claude/commands/$c.md" ]]; then
-    pulados+=(".claude/commands/$c.md — já existe; comando do projeto manda")
-  else
-    renderiza "$src/$c.md" > "$root/.claude/commands/$c.md"
-    escritos+=(".claude/commands/$c.md")
-  fi
+  escreve_marcado "$c" < <(renderiza "$src/$c.md")
 done
 
 # /ship é gerado, não copiado: a lista de verificação é o estado do repositório.
-{
+ship_corpo=$({
   echo "---"
-  echo "description: Prepara o PR — verifica, resume, entrega"
+  echo "$DESC_SHIP"
   echo "---"
   if [[ ${#verificados[@]} -gt 0 ]]; then
     echo "1. Rode e exija verde:"
@@ -90,8 +125,8 @@ done
 
 Não faça push nem abra o PR sem eu pedir.
 SHIP
-} > "$root/.claude/commands/ship.md"
-escritos+=(".claude/commands/ship.md")
+})
+escreve_marcado ship <<<"$ship_corpo"
 
 jq -n --argjson e "$(printf '%s\n' "${escritos[@]+"${escritos[@]}"}" | jq -R . | jq -s 'map(select(length>0))')" \
       --argjson p "$(printf '%s\n' "${pulados[@]+"${pulados[@]}"}" | jq -R . | jq -s 'map(select(length>0))')" \

@@ -166,7 +166,7 @@ if [[ "$fase" == 1 ]]; then
   [[ -n "$lint_cmd" ]] && verificados+=(--verificado "$lint_cmd")
   [[ -n "$adapter" ]] && verificados+=(--verificado ".harness/gate-boundaries.sh")
   [[ -n "$size_cfg" ]] && verificados+=(--verificado ".harness/gate-size.sh")
-  if cmds=$("$here/gen-commands.sh" "$root" "${verificados[@]+"${verificados[@]}"}"); then
+  if cmds=$("$here/gen-commands.sh" "$root" --versao "$VERSION" "${verificados[@]+"${verificados[@]}"}"); then
     mapfile -t _e < <(jq -r '.escritos[]' <<<"$cmds"); escritos+=("${_e[@]+"${_e[@]}"}")
     mapfile -t _p < <(jq -r '.pulados[]' <<<"$cmds");  pulados+=("${_p[@]+"${_p[@]}"}")
   else
@@ -287,6 +287,27 @@ if [[ "$fase" == 1 ]]; then
   # tinha escrito à mão, e ainda contava o arquivo como escrito e saía 0.
   set_json="$root/.claude/settings.json"
   mkdir -p "$root/.claude"
+
+  # Para o harness:remove: o settings.json de antes da PRIMEIRA instalação (o
+  # merge reordena e reformata; sem o original não há volta byte a byte) e o que
+  # o harness mescla (sem isso, podar uma negação arrisca a do projeto, A7).
+  mkdir -p "$root/.harness"
+  if [[ ! -e "$root/.harness/settings.antes.json" && ! -e "$root/.harness/settings.antes.ausente" ]]; then
+    if [[ ! -e "$set_json" ]]; then
+      : > "$root/.harness/settings.antes.ausente"
+    elif ! jq -e 'has("_harness")' "$set_json" >/dev/null 2>&1; then
+      cp -p "$set_json" "$root/.harness/settings.antes.json"
+    fi
+  fi
+  # Acumula: o teto pode mudar entre instalações, e a negação de um teto antigo
+  # continua sendo nossa.
+  har="$root/.harness/settings.harness.json"; har_o=/dev/null
+  [[ -f "$har" ]] && har_o="$har"
+  if jq -n --slurpfile o "$har_o" --argjson n "$novo_settings" '$n
+       | .permissions.allow = ((($o[0].permissions.allow // []) + .permissions.allow) | unique)
+       | .permissions.deny  = ((($o[0].permissions.deny  // []) + .permissions.deny)  | unique)' \
+       > "$har.tmp" 2>/dev/null; then mv "$har.tmp" "$har"
+  else rm -f "$har.tmp"; printf '%s\n' "$novo_settings" > "$har"; fi
   guardar_proposta() { printf '%s\n' "$novo_settings" > "$root/.harness/settings.proposto.json"; }
 
   if [[ -f "$set_json" ]]; then

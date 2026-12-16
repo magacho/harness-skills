@@ -1,6 +1,6 @@
 # harness
 
-Plugin do Claude Code com **duas skills** que auditam e instalam um harness de
+Plugin do Claude Code com **três skills** que auditam, instalam e removem um harness de
 desenvolvimento agêntico: contexto, verificação e fronteiras de módulo
 **verificáveis por máquina**, em projeto novo ou legado — sem tocar em
 código-fonte.
@@ -9,6 +9,7 @@ código-fonte.
 |---|---|---|
 | `harness:audit` | diagnostica o repositório e produz três listas: remover, corrigir, adicionar | **não** — read-only |
 | `harness:install` | instala hooks, permissões, catraca de violações, telemetria e `CLAUDE.md` por módulo | sim, sempre com confirmação |
+| `harness:remove` | desfaz a instalação: só sai o que a marca de versão prova intocado, e o `settings.json` volta byte a byte | sim, sempre com confirmação |
 
 E um comando: **`/harness:version`** — que versão da skill está rodando, que
 versão instalou o harness deste repositório, e se as duas divergiram.
@@ -50,6 +51,10 @@ gate reprova.
 
 Nos dois modos a instalação mostra o que vai escrever e espera confirmação, é
 idempotente, e nunca sobrescreve o que você editou à mão.
+
+*Para sair* — `harness:remove` mostra o que vai apagar e espera confirmação. Sai
+só o que foi gerado pelo harness e continua intocado; o que você editou fica e
+é relatado, e o `.claude/settings.json` volta ao que era antes da instalação.
 
 ## O problema
 
@@ -175,6 +180,7 @@ possível.
     plugin/commands/        /harness:version · /harness:stats
     plugin/skills/audit/    diagnostica: read-only, produz o relatório
     plugin/skills/install/  instala: dois modos, um mecanismo
+    plugin/skills/remove/   remove: o inverso da instalação, pela marca de versão
       assets/template/      scaffold de projeto novo
       scripts/adapters/     o contrato de adaptador, implementado
     docs/USAGE.md       guia de uso — avaliação, instalação, saídas reais

@@ -338,7 +338,9 @@ preferência, nunca garantia. A revisão do harness verifica isso.
 
 **D3 — Idempotente e versionado.** `→ R10`
 Arquivos gerados carregam marca de versão; o que foi editado à mão não é
-sobrescrito. Retrofit que estraga customização roda uma vez na vida.
+sobrescrito — nem apagado: remover o harness leva só o que a marca prova
+intocado. Retrofit que estraga customização roda uma vez na vida, e instalação
+sem saída não roda nenhuma.
 
 **D4 — Ausência declarada em voz alta.** `→ R10`
 Stack sem adaptador de fronteira instala todo o resto e **diz** que o gate de
