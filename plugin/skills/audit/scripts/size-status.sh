@@ -41,7 +41,12 @@ fi
 # código que nenhum gate vigia, e isso se diz em voz alta (#12).
 alvos=$("$here/module-targets.sh" "$root" | jq -c '.alvos')
 
-jq -n --arg m "$medidas" --argjson teto "$teto" --argjson alvos "$alvos" '
+# O que saiu da medição por marca de gerado: dito, para a pessoa conferir que
+# é gerado mesmo — a marca é declaração do arquivo, não prova.
+gerados=$("$GATE_SIZE" --measure --root "$root" --generated \
+  | jq -R -s 'split("\n") | map(select(length > 0) | split("\t") | {arquivo: .[1], linhas: (.[0] | tonumber)}) | sort_by(-.linhas)')
+
+jq -n --arg m "$medidas" --argjson teto "$teto" --argjson alvos "$alvos" --argjson gerados "$gerados" '
   ($m | split("\n") | map(select(length > 0) | split("\t"))
       | map({arquivo: .[1], linhas: (.[0] | tonumber)})) as $f
   | ($f | map(.linhas) | sort) as $ls
@@ -58,6 +63,7 @@ jq -n --arg m "$medidas" --argjson teto "$teto" --argjson alvos "$alvos" '
       acima_do_teto_em_teste: ($f | map(select(.linhas > $teto and (.arquivo
           | test("(^|/)(tests?|__tests__|spec)/|[._-](test|spec)\\.[a-z]+$|_test\\.(go|py)$|(^|/)test_[^/]+\\.py$")))) | length),
       alvos: $alvos,
+      excluidos_gerados: $gerados,
       acima_do_teto_nos_alvos: (if ($alvos | length) == 0 then null else
           ($f | map(select(.linhas > $teto and (.arquivo as $a | $alvos | any(. as $d | $a | startswith($d + "/"))))) | length) end),
       catraca_obrigatoria: (($f | map(select(.linhas > $teto)) | length) > 0) }'

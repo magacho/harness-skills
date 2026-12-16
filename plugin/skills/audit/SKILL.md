@@ -49,10 +49,9 @@ sem diretório de código reconhecido, ou adaptador que cruzou zero módulo. Iss
 conclua nada sobre a catraca a partir dela.
 
 Num monorepo, os alvos são **todos** os diretórios-pai que têm pacote com código
-(`packages/` *e* `apps/`, não só o primeiro). Se o repositório declara
-workspaces e faltam os links dos pacotes em `node_modules/`, o script avisa `WORKSPACES_SEM_LINKS` em
-`stderr`: import por nome de pacote fica sem resolver, e a contagem é um **piso**.
-Diga isso no relatório junto do número.
+(`packages/` *e* `apps/`, não só o primeiro). Import por nome de pacote do
+workspace (`@escopo/pacote`) entra no grafo mesmo sem `node_modules/`: o
+adaptador mapeia o nome para o diretório do pacote pelo `package.json` dele.
 
 Os dois scripts acima também dizem **o alcance** do que mediram, e isso vai ao
 relatório (D4):
@@ -60,14 +59,19 @@ relatório (D4):
 - `alvos` e `fora_do_grafo` — os gates vigiam só os alvos. Diretório com código
   fora deles (o app ao lado de `packages/`) não tem catraca nenhuma.
 - `imports_internos_nao_resolvidos` > 0 — quantos imports de pacote do
-  workspace ficaram fora do grafo. Com os links presentes e o número ainda
-  acima de zero, o script avisa `GRAFO_PARCIAL`: condição de export própria.
-  `violacoes` é piso, não total.
+  workspace ficaram fora do grafo mesmo com o mapeamento pelo nome. Acima de
+  zero, o script avisa `GRAFO_PARCIAL` e `violacoes` é piso, não total. Diga
+  isso no relatório junto do número.
 - `acima_do_teto_nos_alvos` é o número que o plano mostra e a catraca congela;
   `acima_do_teto` é da raiz inteira. `acima_do_teto_em_teste` separa o arquivo
   de teste — a conversa sobre ele é outra.
+- `excluidos_gerados` — arquivo com marca de gerado nas primeiras linhas
+  (`@generated`, `DO NOT EDIT`, `auto-generated`) fica fora da medição de
+  tamanho. Liste no relatório o que foi excluído: é decisão visível, não sumiço.
 
-`check-claims.sh` lê `CLAUDE.md` **e** `AGENTS.md`, e verifica comando em crase,
+`check-claims.sh` lê `CLAUDE.md` **e** `AGENTS.md` — os da raiz e os de cada
+módulo (`packages/a/CLAUDE.md`), estes contra o `package.json` e os caminhos do
+próprio diretório (o da raiz quando o módulo não tem) — e verifica comando em crase,
 comando em bloco cercado e caminho do repositório citado em crase. O que tem
 cara de comando mas não pode ser conferido (`npx x`, `go test`, `pnpm --filter`)
 sai como `NAO_VERIFICADA` e é contado em `nao_verificadas`: relate como lacuna,

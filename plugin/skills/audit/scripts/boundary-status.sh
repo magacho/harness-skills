@@ -32,10 +32,6 @@ if [[ ${#alvos[@]} -eq 0 ]]; then
   echo "Isto NÃO é verde: o grafo não foi medido." >&2
   exit 3
 fi
-if jq -e '.workspaces.declarados and (.workspaces.resolvidos | not)' <<<"$modjson" >/dev/null; then
-  echo "WORKSPACES_SEM_LINKS: há workspaces declarados e faltam os links dos pacotes em node_modules/." >&2
-  echo "Import por nome de pacote fica sem resolver: a contagem abaixo é um piso, não o total." >&2
-fi
 
 # Config do projeto manda. Sem ela, uma mínima e descartável só para dimensionar
 # — descritiva, nunca comparada a template (C6 → R7).
@@ -69,19 +65,19 @@ fi
 
 viol=$("$adapter" normalize <<<"$bruto") || { echo "NAO_MEDIDO: normalize falhou." >&2; exit 3; }
 
-# Quantos imports de pacote do próprio workspace ficaram sem resolver. Com os
-# links ausentes o aviso acima já disse a causa; com os links presentes ainda
-# sobra o caso da condição de export própria (excalidraw: `excalidraw-source`),
-# em que a aresta continua fora do grafo. O número diz o tamanho do piso (#12).
+# Quantos imports de pacote do próprio workspace ficaram sem resolver. O
+# adaptador mapeia `@escopo/pacote` para o diretório do pacote pelo nome do
+# package.json, sem depender de node_modules/ (decisão do #12): o normal é zero.
+# O que sobrar é aresta fora do grafo, e o número diz o tamanho do piso.
 nomes=$(jq -r '.modulos[]' <<<"$modjson" | while IFS= read -r m; do
           jq -r '.name // empty' "$root/$m/package.json" 2>/dev/null
         done | jq -R . | jq -s 'map(select(length>0))')
 cegos=$(jq --argjson ws "$nomes" '
   [ .modules[]? | (.dependencies // [])[] | select(.couldNotResolve == true) | .module
     | select(. as $s | $ws | any(. as $n | $s == $n or ($s | startswith($n + "/")))) ] | length' <<<"$bruto")
-if [[ "${cegos:-0}" -gt 0 ]] && jq -e '.workspaces.resolvidos' <<<"$modjson" >/dev/null; then
-  echo "GRAFO_PARCIAL: $cegos import(s) de pacote do workspace seguem sem resolver mesmo com os links." >&2
-  echo "Causa provável: condição de export própria. Ciclo entre pacotes não aparece." >&2
+if [[ "${cegos:-0}" -gt 0 ]]; then
+  echo "GRAFO_PARCIAL: $cegos import(s) de pacote do workspace seguem sem resolver, mesmo mapeados pelo nome." >&2
+  echo "A contagem abaixo é um piso: ciclo que passa por essas arestas não aparece." >&2
 fi
 
 # Código fora dos alvos não entra no grafo nem na catraca. Dito, não omitido.

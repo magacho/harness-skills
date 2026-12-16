@@ -30,6 +30,13 @@ mão: mais caro, mais lento, menos confiável, e não reproduzível entre execu�
 ./scripts/plan-install.sh <repo>        # read-only: modo, stack, módulos, manifesto
 ```
 
+O plano **não executa** o `lint` nem o `typecheck` do repositório: é código
+alheio, e `tsc` incremental pode escrever `.tsbuildinfo`. Ele lista os comandos
+em `gates_hoje` com estado `nao-executado` e declara a pendência. Mostre os
+comandos, peça o ok, e só com o ok rode de novo com `--executar-gates` para
+saber se estão verdes hoje. Sem o ok, os dois ficam fora do gate de turno — gate
+nunca medido não entra.
+
 Rode também `harness:audit` se o repositório já tem harness — o relatório dele é
 a especificação do que corrigir. Não reimplemente a detecção.
 

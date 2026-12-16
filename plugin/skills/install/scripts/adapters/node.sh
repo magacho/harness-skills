@@ -122,6 +122,45 @@ run)
     if [[ -d "$root/$a" ]]; then alvos+=("${a%/}/**/*.{$EXT}"); else alvos+=("$a"); fi
   done
 
+  # Pacote do workspace importado pelo NOME (`@acme/core`) é mapeado para o
+  # diretório dele — `src/` quando existe — sem depender dos links em
+  # node_modules nem de condição de export própria. Sem isto a aresta entre
+  # pacotes sumia do grafo e ciclo entre eles era invisível para a catraca:
+  # 1020 imports no excalidraw (#12; decisão do dono: mapear pelo nome).
+  #
+  # O mapa vive FORA do repositório, num par de arquivos temporários: um
+  # resolve.alias no formato do webpack (o único jeito de a ferramenta aceitar
+  # alias) e uma config que estende a do projeto. A config do projeto não muda,
+  # o audit continua read-only, e o gate instalado ganha o mapa sem reinstalar.
+  efcfg="$cfg"
+  [[ "$efcfg" == /* ]] || efcfg="$root/$efcfg"
+  alias=""
+  # Projeto que já passa webpackConfig própria manda: estender por cima
+  # trocaria a dele pela nossa. Nesse caso o mapa fica de fora.
+  propria=0; grep -q webpackConfig "$efcfg" 2>/dev/null && propria=1
+  for a in "$@"; do
+    [[ $propria -eq 0 && -d "$root/$a" ]] || continue
+    for pj in "$root/${a%/}"/*/package.json; do
+      [[ -f "$pj" ]] || continue
+      nome=$(jq -r '.name // empty' "$pj" 2>/dev/null) || nome=""
+      [[ -n "$nome" ]] || continue
+      d="${pj%/package.json}"
+      [[ -d "$d/src" ]] && d="$d/src"
+      alias+="$(jq -n --arg n "$nome" --arg d "$d" '{($n): $d}'),"
+    done
+  done
+  tmpd=""
+  if [[ -n "$alias" ]]; then
+    tmpd=$(mktemp -d -t harness-ws-XXXXXX)
+    trap 'rm -rf "$tmpd"' EXIT
+    printf 'module.exports = { resolve: { alias: %s } };\n' \
+      "$(printf '[%s]' "${alias%,}" | jq -c 'add')" > "$tmpd/webpack.alias.cjs"
+    printf 'module.exports = { extends: %s, options: { webpackConfig: { fileName: %s } } };\n' \
+      "$(jq -n --arg c "$efcfg" '$c')" "$(jq -n --arg c "$tmpd/webpack.alias.cjs" '$c')" \
+      > "$tmpd/depcruise.cjs"
+    cfg="$tmpd/depcruise.cjs"
+  fi
+
   out=$(cd "$root" && $bin --config "$cfg" --output-type json "${alvos[@]}" 2>/dev/null)
   if ! jq -e . >/dev/null 2>&1 <<<"$out"; then
     echo "ADAPTADOR_FALHOU: dependency-cruiser não produziu JSON válido." >&2

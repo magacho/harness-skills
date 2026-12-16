@@ -51,6 +51,7 @@ TETO_PADRAO=400
 
 scope=""; as_json=0; tighten=0; init=0; force=0; ren_de=""; ren_para=""
 measure=0; defaults=0; opt_root=""; opt_targets=""; opt_ext=""; opt_excl=""
+gerados=0
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --scope) scope="${2:-}"; shift 2 ;;
@@ -65,6 +66,7 @@ while [[ $# -gt 0 ]]; do
     --targets) opt_targets="${2:-}"; shift 2 ;;
     --ext) opt_ext="${2:-}"; shift 2 ;;
     --exclude) opt_excl="${2:-}"; shift 2 ;;
+    --generated) gerados=1; shift ;;
     *) echo "argumento desconhecido: $1" >&2; exit 64 ;;
   esac
 done
@@ -82,9 +84,19 @@ e_fonte() {
   return 0
 }
 
+# Arquivo gerado declara que é: `@generated`, `DO NOT EDIT`, `auto-generated`
+# nas primeiras linhas. Fica fora da medição — congelar o tamanho do que o
+# gerador escreve reprovaria a próxima regeneração (#12: woff2-bindings.ts,
+# 4051 linhas). A marca é lida só no começo do arquivo, e quem a usa para fugir
+# do gate aparece: a lista sai em --measure --generated e no aviso do gate.
+MARCA_GERADO='@generated|DO NOT EDIT|[Aa]uto-?generated'
+e_gerado() { head -n 10 "$1" 2>/dev/null | grep -qE "$MARCA_GERADO"; }
+
 # Linha física contada com awk e não com `wc -l`: arquivo sem newline final tem
 # uma linha a menos no wc, e o gate ficaria devendo uma linha justo no arquivo
 # que alguém acabou de tocar.
+# MEDIR_GERADOS: 0 pula o gerado (padrão), 1 só o gerado, 2 os dois.
+MEDIR_GERADOS=0
 medir() {  # medir <raiz> <alvo...> → "linhas<TAB>caminho"
   local r="$1"; shift
   local t f rel n poda=()
@@ -95,6 +107,10 @@ medir() {  # medir <raiz> <alvo...> → "linhas<TAB>caminho"
     while IFS= read -r f; do
       rel="${f#"$r"/}"; rel="${rel#./}"
       e_fonte "$rel" || continue
+      if [[ $MEDIR_GERADOS -ne 2 ]]; then
+        if e_gerado "$f"; then [[ $MEDIR_GERADOS -eq 1 ]] || continue
+        else [[ $MEDIR_GERADOS -eq 0 ]] || continue; fi
+      fi
       n=$(awk 'END{print NR+0}' "$f" 2>/dev/null) || continue
       printf '%s\t%s\n' "$n" "$rel"
     done < <(find "$r/$t" \( "${poda[@]}" \) -prune -o -type f -print 2>/dev/null)
@@ -123,6 +139,7 @@ if [[ $measure -eq 1 ]]; then
   if [[ -n "$opt_ext" ]]; then csv_para_array "$opt_ext" exts; else exts=("${EXT_PADRAO[@]}"); fi
   if [[ -n "$opt_excl" ]]; then csv_para_array "$opt_excl" excl; else excl=("${EXCL_PADRAO[@]}"); fi
   if [[ -n "$opt_targets" ]]; then csv_para_array "$opt_targets" mtargets; else mtargets=("."); fi
+  [[ $gerados -eq 1 ]] && MEDIR_GERADOS=1
   medir "$mroot" "${mtargets[@]}"
   exit 0
 fi
@@ -166,6 +183,24 @@ atual=$(medir "$root" "${targets[@]}" \
         | awk -F'\t' -v c="$teto" '$1 > c {printf "%s\t%s\n", $2, $1}' \
         | jq -R -s 'split("\n") | map(select(length > 0) | split("\t"))
                     | map({(.[0]): (.[1] | tonumber)}) | add // {}')
+
+# Gerado acima do teto: fora da catraca, mas nunca em silêncio. E a marca não
+# tira do baseline o que ele já segura — acrescentar `@generated` a um god file
+# congelado não o solta.
+ger=$(MEDIR_GERADOS=1; medir "$root" "${targets[@]}" \
+      | awk -F'\t' -v c="$teto" '$1 > c {printf "%s\t%s\n", $2, $1}' \
+      | jq -R -s 'split("\n") | map(select(length > 0) | split("\t"))
+                  | map({(.[0]): (.[1] | tonumber)}) | add // {}')
+if [[ "$ger" != "{}" && -f "$baseline" ]]; then
+  atual=$(jq -n --argjson a "$atual" --argjson g "$ger" --slurpfile b "$baseline" '
+    $a + ($g | with_entries(select(.key as $k | $b[0] | has($k))))')
+  soltos=$(jq -n --argjson g "$ger" --slurpfile b "$baseline" \
+    '[$g | keys[] | select(. as $k | $b[0] | has($k) | not)] | length')
+  [[ $init -eq 0 && "$soltos" -gt 0 ]] && \
+    jq -rn --argjson g "$ger" --slurpfile b "$baseline" \
+      '$g | to_entries[] | select(.key as $k | $b[0] | has($k) | not)
+       | "GERADO fora da catraca: \(.key) (\(.value) linhas, marca de gerado nas primeiras linhas)"' >&2
+fi
 
 # --- --init: a fase 2 ------------------------------------------------------
 if [[ $init -eq 1 ]]; then

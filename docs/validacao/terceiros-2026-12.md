@@ -46,8 +46,11 @@ esta correção (os outros 3 são guardas contra o exagero da correção).
 
 ## O que fica para depois — decidido com o dono em 2026-12-16
 
-Não corrigido neste PR; cada ponto tem a decisão registrada e vira trabalho
-próprio.
+Não corrigido no PR da validação; cada ponto teve a decisão registrada e as
+cinco foram implementadas no PR seguinte (evals em `88-terceiros`, seção
+"decisões"). No excalidraw, o mapeamento pelo nome levou
+`imports_internos_nao_resolvidos` de 1020 a 0, e as violações de fronteira
+passaram a contar os ciclos entre pacotes.
 
 | # | ponto | decisão |
 |---|---|---|

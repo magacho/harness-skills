@@ -4,12 +4,26 @@
 # É o "mostre o que vai escrever e espere meu ok". A skill nunca chama
 # gen-config.sh sem antes exibir a saída daqui.
 #
-#   plan-install.sh <repo>  → JSON
+#   plan-install.sh <repo> [--executar-gates]  → JSON
+#
+# Sem --executar-gates o plano NÃO roda lint nem typecheck do projeto: rodar é
+# executar código do repositório — alheio, em retrofit — e um `tsc` incremental
+# escreve `.tsbuildinfo`. Os comandos achados saem como `nao-executado`, a
+# pendência diz isso, e a skill pede o ok antes de chamar de novo com a flag
+# (decisão do dono, #12).
 set -uo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 detect="$here/../../audit/scripts/detect-stack.sh"
-root="${1:-.}"
-root="$(cd "$root" 2>/dev/null && pwd)" || { echo "repo inexistente: ${1:-.}" >&2; exit 1; }
+executar=0; pos=()
+for a in "$@"; do
+  case "$a" in
+    --executar-gates) executar=1 ;;
+    -*) echo "argumento desconhecido: $a" >&2; exit 64 ;;
+    *) pos+=("$a") ;;
+  esac
+done
+root="${pos[0]:-.}"
+root="$(cd "$root" 2>/dev/null && pwd)" || { echo "repo inexistente: ${pos[0]:-.}" >&2; exit 1; }
 
 # Detecção vem do harness:audit — uma implementação só (não reimplementar).
 if [[ -x "$detect" ]]; then
@@ -81,23 +95,39 @@ MODTARGETS="$here/../../audit/scripts/module-targets.sh"
 modjson=$("$MODTARGETS" "$root") || { echo "plan-install: module-targets falhou." >&2; exit 1; }
 mapfile -t modulos < <(jq -r '.modulos[]' <<<"$modjson")
 mapfile -t alvos < <(jq -r '.alvos[]' <<<"$modjson")
-ws_decl=$(jq -r '.workspaces.declarados' <<<"$modjson")
-ws_ok=$(jq -r '.workspaces.resolvidos' <<<"$modjson")
 [[ ${#alvos[@]} -eq 0 && $modo == retrofit ]] && alvos+=(".")
 
 # ------------------------------------------------------ gates que passam hoje
 # Só entra no gate o que já passa. Ligar gate que reprova trabalho legítimo é o
 # modo de fracasso nº 1 do INTENT — e um gate desligado é pior que nenhum.
-gate_status() {  # $1 = nome do script npm
-  local nome="$1" cmd=""
+# O nome do script varia: `test:typecheck` (excalidraw), `typecheck-packages`
+# (trpc). Procurar só `typecheck` deixava o gate de fora sem dizer nada (#12).
+# Primeiro o nome exato; depois as variações comuns, na ordem.
+acha_script() {  # $1 = lint|typecheck → nome do script, ou vazio
+  [[ -f "$root/package.json" ]] || return 0
+  local tipo="$1"
+  if [[ "$tipo" == lint ]]; then
+    jq -r '.scripts // {} | keys as $k
+      | (["lint"] | map(select(. as $n | $k | index($n)))) | first // empty' "$root/package.json" 2>/dev/null
+  else
+    jq -r '.scripts // {} | keys as $k
+      | ( (["typecheck","type-check","check-types","typecheck:all","types","tsc"] | map(select(. as $n | $k | index($n))))
+        + ($k | map(select(test("(^|:)type-?check$|^typecheck[-:]|^check:types$"))) ) )
+      | first // empty' "$root/package.json" 2>/dev/null
+  fi
+}
+gate_status() {  # $1 = lint|typecheck
+  local tipo="$1" nome cmd=""
   [[ -f "$root/package.json" ]] || { echo "ausente|"; return; }
+  nome=$(acha_script "$tipo")
+  [[ -n "$nome" ]] || { echo "ausente|"; return; }
   cmd=$(jq -r --arg n "$nome" '.scripts[$n] // empty' "$root/package.json" 2>/dev/null)
-  [[ -n "$cmd" ]] || { echo "ausente|"; return; }
   # Script que corrige escreve em disco: não executamos para descobrir (V6).
   if grep -qE '(--fix|--write)' <<<"$cmd"; then echo "escreve|$nome"; return; fi
   local pm; pm=$(jq -r '.package_manager' <<<"$stackjson")
-  [[ "$pm" == unknown ]] && pm=npm
+  [[ "$pm" == unknown || "$pm" == go || "$pm" == uv || "$pm" == poetry ]] && pm=npm
   local run="$pm run $nome"
+  [[ $executar -eq 1 ]] || { echo "nao-executado|$run"; return; }
   if (cd "$root" && eval "$run" >/dev/null 2>&1); then echo "verde|$run"; else echo "vermelho|$run"; fi
 }
 IFS='|' read -r lint_st lint_cmd <<<"$(gate_status lint)"
@@ -176,16 +206,25 @@ fi
 # ------------------------------------------------------------ pendências
 pend=()
 [[ -f "$root/ops/investigate.sh" ]] || pend+=("A3 → R5: não há script de investigação read-only. O harness instala sem ele; escreva um para a sua stack e o gate de conformidade fecha.")
-# Sem os links de workspace, import por nome de pacote não vira aresta: ciclo que
-# passa por ele não aparece no baseline nem no gate. Instalar dependências é
-# escrita que o plano não faz por conta própria — então diz em voz alta.
-[[ $adapter != null && $ws_decl == true && $ws_ok == false ]] && pend+=("D4 → R10: o repositório declara workspaces, mas faltam os links dos pacotes em node_modules/ (sem install, ou install parcial). Import por nome de pacote (@escopo/pacote) fica sem resolver: a aresta some do grafo, e ciclo que passa por ela não entra no baseline nem é barrado pelo gate. Rode a instalação de dependências do workspace antes da fase 2 e o grafo fica completo.")
+# Workspace sem os links em node_modules/ já não é pendência: o adaptador mapeia
+# import por nome de pacote (@escopo/pacote) para o diretório do pacote pelo nome
+# do package.json, e a aresta entra no grafo sem instalar nada (decisão do #12).
 [[ $adapter == null ]] && pend+=("D4 → R10: $adapter_reason. Todo o resto instala; o gate de fronteira NÃO fica disponível. A catraca de TAMANHO não depende de adaptador e fica ativa mesmo assim.")
 [[ $n_grandes -gt 0 ]] && pend+=("V10 → R4: $n_grandes arquivo(s) já passam de $SIZE_TETO linhas (o maior: $maior_arq, $maior_n). Entram no baseline e param de crescer; reduzi-los é trabalho à parte, nunca requisito da instalação.")
 [[ "$lint_st" == vermelho ]] && pend+=("lint reprova hoje ($lint_cmd). Fica FORA do gate de turno — ligá-lo reprovaria trabalho legítimo. Verde o lint e ligue depois.")
 [[ "$tc_st" == vermelho ]] && pend+=("typecheck reprova hoje ($tc_cmd). Fica FORA do gate de turno pelo mesmo motivo.")
 [[ "$lint_st" == escreve ]] && pend+=("o script 'lint' corrige em disco (--fix/--write). Não entra no gate em lote (V6 → R2).")
 [[ "$tc_st" == escreve ]] && pend+=("o script 'typecheck' escreve em disco. Não entra no gate em lote (V6 → R2).")
+nao_exec=()
+[[ "$lint_st" == nao-executado ]] && nao_exec+=("$lint_cmd")
+[[ "$tc_st" == nao-executado ]] && nao_exec+=("$tc_cmd")
+if [[ ${#nao_exec[@]} -gt 0 ]]; then
+  pend+=("NÃO EXECUTADO: $(printf '%s, ' "${nao_exec[@]}" | sed 's/, $//'). O plano não roda código do projeto sem ok. Peça o ok e rode o plano de novo com --executar-gates; sem isso eles ficam FORA do gate de turno, porque não se sabe se passam hoje.")
+fi
+# Ausência de typecheck em projeto TypeScript é dita, não silenciada (#12).
+if [[ "$tc_st" == ausente ]] && jq -e '.stack == "node-ts"' <<<"$stackjson" >/dev/null 2>&1; then
+  pend+=("projeto TypeScript sem script de typecheck reconhecido (procurados: typecheck, type-check, check-types, *:typecheck, typecheck-*). O gate de turno fica sem typecheck. Se o projeto tem um com outro nome, ele pode ser ligado à mão em gates.typecheck no .harness/harness.json.")
+fi
 # Instrução de outra ferramenta (ADR 0003): a instalação não converte, não
 # importa e não apaga. Diz em voz alta o que a escrita do CLAUDE.md muda.
 while IFS=$'\t' read -r of_arq of_ferr of_rel; do

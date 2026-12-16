@@ -5,6 +5,27 @@ confiança.
 
 ## [Não lançado]
 
+### Mudado — as cinco decisões da validação em repositórios de terceiros (#12)
+- `plan-install.sh` **não executa** mais o `lint` nem o `typecheck` do projeto
+  sem `--executar-gates`. Sem a flag, o estado é `nao-executado`, a pendência
+  pede o ok e o gate fica de fora. **Mudança de comportamento:** quem chamava o
+  plano esperando `verde`/`vermelho` precisa passar a flag depois do ok.
+- `plan-install.sh` acha o typecheck com outro nome (`type-check`,
+  `check-types`, `test:typecheck`, `typecheck:all`...) e declara pendência
+  quando projeto TypeScript não tem nenhum.
+- O adaptador `node` mapeia import por nome de pacote do workspace
+  (`@escopo/pacote`) para o diretório do pacote pelo `package.json`, sem
+  depender de `node_modules/`. Ciclo entre pacotes passa a aparecer no audit,
+  no baseline e no gate. Excalidraw: 1020 imports fora do grafo → 0. Some a
+  pendência `D4` de workspace sem links e o aviso `WORKSPACES_SEM_LINKS`;
+  `GRAFO_PARCIAL` fica para o que ainda não resolver.
+- Arquivo com marca de gerado (`@generated`, `DO NOT EDIT`, `auto-generated`)
+  sai da medição de tamanho; `size-status.sh` lista em `excluidos_gerados` e
+  `size.sh --measure --generated` lista só eles. Arquivo já no baseline não é
+  solto pela marca; gerado novo acima do teto é dito pelo gate.
+- `check-claims.sh` verifica `CLAUDE.md`/`AGENTS.md` de módulo, a partir do
+  diretório do módulo.
+
 ### Documentação — mapa da estrutura e proposta de gates de teste
 - `docs/ESTRUTURA.md`: mapa das peças existentes (skills, scripts, hooks, gates,
   catracas, regras por família, trilha, evals) e do que não existe. `validate.sh`

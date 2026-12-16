@@ -35,19 +35,11 @@ $I/plan-install.sh "$GOD" > "$W/mono-god.plan.json" 2>/dev/null
 t "god file em apps/ entra na catraca de tamanho" \
   "jq -e '.size.acima_do_teto == 1 and .size.maior.arquivo == \"apps/admin/src/gigante.ts\"' $W/mono-god.plan.json"
 
-echo "→ install / monorepo: workspaces sem node_modules são ditos em voz alta"
-t "pendência D4 de workspace sem links" \
-  "jq -e '[.pendencias[] | select(test(\"D4 → R10: o repositório declara workspaces\"))] | length == 1' $W/mono.plan.json"
-WSOK=$W/mono-ws
-cp -a "$MF" "$WSOK"; mkdir -p "$WSOK/node_modules/@mono"
-# node_modules/ sem os links (install parcial) ainda é piso, não total.
-t "node_modules/ sem os links do workspace mantém a pendência" \
-  "$I/plan-install.sh $WSOK 2>/dev/null | jq -e '[.pendencias[] | select(test(\"workspaces\"))] | length == 1'"
-for p in packages/core packages/billing apps/web apps/admin; do
-  ln -s "../../$p" "$WSOK/node_modules/@mono/$(basename $p)"
-done
-t "com os links do workspace a pendência some" \
-  "$I/plan-install.sh $WSOK 2>/dev/null | jq -e '[.pendencias[] | select(test(\"workspaces\"))] | length == 0'"
+echo "→ install / monorepo: workspace sem node_modules não é mais pendência"
+# O adaptador mapeia @mono/core para packages/core pelo nome do package.json:
+# a aresta entra no grafo sem instalar nada (decisão do #12).
+t "sem os links do workspace, sem pendência de workspace" \
+  "jq -e '[.pendencias[] | select(test(\"workspaces\"))] | length == 0' $W/mono.plan.json"
 t "repositório sem workspaces não ganha a pendência" \
   "$I/plan-install.sh $F/legado-com-ciclos 2>/dev/null | jq -e '[.pendencias[] | select(test(\"workspaces\"))] | length == 0'"
 t "pnpm-workspace.yaml também conta como workspace" \
@@ -75,8 +67,10 @@ if [[ $rede -eq 1 ]]; then
     "$A/boundary-status.sh $MF 2>/dev/null | jq -e '.alvos == [\"packages\",\"apps\"]'"
   t "o ciclo entre pacotes é achado" \
     "$A/boundary-status.sh $MF 2>/dev/null | jq -e '.por_regra[\"sem-ciclos\"] == 1'"
-  t "audit avisa que a contagem é piso sem os links de workspace" \
-    "$A/boundary-status.sh $MF 2>&1 >/dev/null | grep -q WORKSPACES_SEM_LINKS"
+  t "sem os links, nenhum import do workspace fica fora do grafo" \
+    "$A/boundary-status.sh $MF 2>/dev/null | jq -e '.imports_internos_nao_resolvidos == 0'"
+  t "e o audit não avisa grafo parcial" \
+    "! $A/boundary-status.sh $MF 2>&1 >/dev/null | grep -qE 'GRAFO_PARCIAL|WORKSPACES_SEM_LINKS'"
   # O import admin → web atravessa a fronteira errada. Sem regra de direção o
   # harness não o reprova (HARNESS.md §10: verifica fronteiras, não as desenha),
   # mas tem de VÊ-LO — antes, apps/ nem era cruzado.
@@ -92,7 +86,7 @@ if [[ $rede -eq 1 ]]; then
   t "ciclo novo em apps/ reprova o gate" "! $MI/.harness/gate-boundaries.sh >/dev/null 2>&1"
 else
   for n in "audit mede packages E apps" "o ciclo entre pacotes é achado" \
-           "audit avisa que a contagem é piso sem os links de workspace" \
+           "sem os links, nenhum import do workspace fica fora do grafo" "e o audit não avisa grafo parcial" \
            "o import app → app aparece no CLAUDE.md do pacote" \
            "baseline congela o ciclo entre pacotes" "gate verde logo depois da instalação" \
            "ciclo novo em apps/ reprova o gate"; do

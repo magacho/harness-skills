@@ -35,7 +35,7 @@ os mesmos).
 | `75-telemetria` | a trilha: registra sem falhar, sem vazar e sem falar; e o leitor não confunde zero com ausência de dado |
 | `87-outras-ferramentas` | `AGENTS.md`/`.cursorrules`: o audit nomeia, aplica C4 aos dois e acusa a contradição; a instalação avisa e não toca (ADR 0003) |
 | `80-sem-adaptador` | D4: a lacuna é dita, e a catraca de tamanho continua valendo |
-| `88-terceiros` | achados de repositório de terceiro (#12): `AGENTS.md` e bloco cercado lidos, alcance dos gates dito, `.claude/` ignorado avisado, import de workspace pelo nome no grafo |
+| `88-terceiros` | achados de repositório de terceiro (#12): `AGENTS.md` e bloco cercado lidos, alcance dos gates dito, `.claude/` ignorado avisado, import de workspace pelo nome no grafo; as cinco decisões: plano não roda gate sem ok, typecheck com outro nome, gerado fora do tamanho, `CLAUDE.md` de módulo verificado |
 | `90-scaffold` | modo B: nomes do domínio real, baselines vazios, teto absoluto |
 | `92-comandos` | os dois modos instalam os comandos da mesma fonte; a diferença é só a derivada do estado |
 | `93-agentes` | o `architect` vai para os dois modos, de uma fonte só, com a fronteira do repositório real; citar subagente inexistente é instrução falsa |
@@ -193,9 +193,11 @@ file plantado em `apps/` entrando na catraca de tamanho (sem rede) e o ciclo
 **novo** plantado em `apps/` reprovando o gate instalado (com rede).
 
 O import por nome de workspace (`@mono/core`) é a outra metade: sem
-os links em `node_modules/` (sem install ou com install parcial), o `dependency-cruiser` o registra como não resolvido e a aresta
-some do grafo. Instalar dependências é escrita que o plano não faz sozinho, então
-vira pendência `D4 → R10` no plano e aviso `WORKSPACES_SEM_LINKS` no audit.
+os links em `node_modules/` o `dependency-cruiser` o registrava como não
+resolvido e a aresta sumia do grafo. Desde a validação em repositórios de
+terceiros, o adaptador mapeia o nome para o diretório do pacote pelo
+`package.json` (sem instalar nada), e `42-monorepo` e `88-terceiros` provam que
+nenhum import do workspace fica de fora e que o ciclo entre pacotes pelo nome é achado.
 
 ## Cobertura que falta
 

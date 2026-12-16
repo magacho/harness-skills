@@ -71,6 +71,16 @@ que **duas versões da mesma ferramenta deem a mesma resposta** — se dependem 
 qual versão o `npx` baixou, a garantia depende de configuração de máquina
 (`D1 → R8`).
 
+Import por nome de pacote do workspace (`@escopo/pacote`) também é resolvido no
+`run`, não nos chamadores. Sem os links em `node_modules/` o `dependency-cruiser`
+o deixava sem resolver e a aresta sumia do grafo: ciclo entre pacotes não
+aparecia nem no baseline nem no gate. O `run` lê o `name` do `package.json` de
+cada pacote sob os alvos, monta um mapa nome → diretório (o `src/` do pacote,
+quando existe) e passa à ferramenta por uma config temporária fora do
+repositório, que estende a do projeto e só acrescenta o mapa. A
+`enhancedResolveOptions` não aceita `alias`; o mapa vai por
+`options.webpackConfig`. O repositório não é tocado e nada é instalado.
+
 ## Adicionando um adaptador
 
 O contrato acima só foi exercitado por uma implementação. Ele provavelmente está
