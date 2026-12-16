@@ -185,6 +185,31 @@ grep -q 'gate-size.sh' plugin/skills/install/scripts/scaffold.sh \
   && grep -q -- '--verificado ".harness/gate-size.sh"' plugin/skills/install/scripts/scaffold.sh \
   || err "o /ship do modo B não cita o gate de tamanho"
 
+echo "→ subagente mora em um lugar só, e os dois modos o instalam (#4)"
+GA=plugin/skills/install/scripts/gen-agents.sh
+[[ -x $GA ]] || err "gen-agents.sh ausente: o modo A volta a não receber subagente"
+[[ -f $IA/agents/architect.md ]] || err "architect.md ausente da fonte única"
+[[ -z "$(find $IA/template -path '*agents/*' 2>/dev/null)" ]] \
+  || err "o template tem cópia própria de agente — o modo A ficou sem ele assim"
+for f in gen-config.sh scaffold.sh; do
+  S=plugin/skills/install/scripts/$f
+  grep -q 'gen-agents.sh' $S || err "$f não instala subagente pelo instalador único"
+  # Ordem: o /review só delega se o agente já estiver no disco.
+  [[ $(grep -n 'gen-agents.sh"' $S | head -1 | cut -d: -f1) -lt $(grep -n 'gen-commands.sh"' $S | head -1 | cut -d: -f1) ]] \
+    || err "$f instala comandos antes dos agentes: o /review sai sem delegar"
+done
+# G2 → R5: read-only é permissão, não pedido. Edit/Write/Bash no frontmatter
+# transformam o auditor em emendador.
+grep -qx 'tools: Read, Grep, Glob' $IA/agents/architect.md \
+  || err "o architect ganhou ferramenta de escrita ou shell (G2 → R5)"
+grep -q 'NÃO repete' $IA/agents/architect.md || err "o architect não declara o que não repete (G3 → R9)"
+# C6/P7 → R7: o vocabulário do template não entra no agente que vai para legado.
+grep -qE 'modules/(data|domain|api|web|shared)|dependency-cruiser' $IA/agents/architect.md \
+  && err "o architect cita vocabulário do template: no legado é fronteira inventada"
+# C4 → R1: citar subagente inexistente conta como instrução falsa.
+grep -q 'subagente' plugin/skills/audit/scripts/check-claims.sh \
+  || err "check-claims.sh não verifica referência a subagente"
+
 echo "→ nenhum asset existe em duas árvores sem justificativa declarada"
 # O guard genérico que faltou nas três vezes: em vez de descobrir a próxima cópia
 # por acidente num repositório de alguém, reprova qualquer nome de arquivo que
@@ -196,6 +221,21 @@ while IFS= read -r b; do
   err "$b existe em mais de uma árvore de assets ($arvores) — uma fonte só, ou justifique em DUPLICATA_JUSTIFICADA"
 done < <(for d in "$IA"/*/; do find "$d" -type f -printf '%f\n' | sort -u; done | sort | uniq -d)
 
+echo "→ detecção de módulos e alvos mora em um lugar só"
+# Plano e audit tinham cada um o seu laço sobre os diretórios-pai, e os dois
+# paravam no primeiro que casava: num monorepo, apps/ ficava fora do gate.
+MT=plugin/skills/audit/scripts/module-targets.sh
+[[ -x $MT ]] || err "$MT ausente ou sem bit de execução"
+for consumidor in plugin/skills/install/scripts/plan-install.sh \
+                  plugin/skills/audit/scripts/boundary-status.sh; do
+  grep -q 'module-targets.sh' "$consumidor" \
+    || err "$consumidor não detecta alvos por module-targets.sh"
+  grep -qE 'for parent in ' "$consumidor" \
+    && err "$consumidor tem laço próprio sobre os diretórios-pai — foi assim que o monorepo perdeu apps/"
+done
+grep -v '^[[:space:]]*#' $MT | grep -qw 'break' && err "$MT voltou a parar no primeiro diretório-pai"
+[[ -f evals/cases/42-monorepo.sh ]] || err "monorepo sem eval (PLAN.md §7, formato 2)"
+
 echo "→ varredura de arquivo-fonte mora em um lugar só"
 GS=plugin/skills/install/assets/gate/size.sh
 grep -q -- '--measure' $GS || err "o gate não expõe --measure: os consumidores voltam a reimplementar find"
@@ -203,13 +243,20 @@ grep -q -- '--defaults' $GS || err "o gate não expõe --defaults: o teto volta 
 # A causa raiz do bug do `.next/`: cada consumidor tinha a sua lista de poda, e
 # elas divergiram. Poda e extensão canônicas só podem existir aqui.
 for consumidor in plugin/skills/install/scripts/plan-install.sh \
-                  plugin/skills/audit/scripts/size-status.sh; do
+                  plugin/skills/audit/scripts/size-status.sh \
+                  plugin/skills/audit/scripts/context-size-status.sh; do
   grep -q -- '--measure' "$consumidor" \
     || err "$consumidor não mede pelo gate"
   grep -qE '\-name node_modules|FIND_PRUNE' "$consumidor" \
     && err "$consumidor tem lista de poda própria — foi assim que o plano acusou god file em .next/"
 done
 [[ $(grep -c 'PODAR=(' $GS) -eq 1 ]] || err "a lista de poda canônica não é única"
+# C5 já foi um `find` próprio no detect-stack, que podava só node_modules: o
+# mesmo repositório tinha duas contagens de CLAUDE.md de módulo.
+grep -qE 'find .*CLAUDE\.md' plugin/skills/audit/scripts/*.sh \
+  && err "o audit voltou a procurar CLAUDE.md com find próprio — a medição é do gate (C5)"
+grep -q 'context-size-status.sh' plugin/skills/audit/SKILL.md \
+  || err "o audit não mede o tamanho do CLAUDE.md (C5)"
 grep -qE 'SIZE_EXT=|SIZE_EXCL=|ceiling: 400' plugin/skills/install/scripts/*.sh \
   && err "teto ou extensões copiados fora do gate"
 # O plano tem de medir os MESMOS alvos que o gate vai vigiar depois; varrer a
@@ -342,6 +389,14 @@ for f in plugin/skills/install/scripts/gen-config.sh plugin/skills/install/scrip
   grep -q 'D6' "$f" || err "$f não exige dono nomeado"
 done
 
+echo "→ a fase 3 mora em gen-context.sh, e a porta continua sendo gen-config.sh --fase 3"
+# Cinco documentos e os evals citam `gen-config.sh --fase 3`. A extração por
+# responsabilidade (issue #13) não pode virar mudança de interface silenciosa.
+grep -q 'source "$here/gen-context.sh"' plugin/skills/install/scripts/gen-config.sh \
+  || err "gen-config.sh --fase 3 não delega mais para gen-context.sh"
+grep -q '^gerar_contexto()' plugin/skills/install/scripts/gen-context.sh \
+  || err "gen-context.sh não define gerar_contexto"
+
 echo "→ documentos normativos presentes"
 for d in docs/INTENT.md docs/HARNESS.md docs/PLAN.md docs/adapters/README.md; do
   [[ -f "$d" ]] || err "$d ausente"
@@ -364,7 +419,8 @@ v=$(jq -r '.version' plugin/.claude-plugin/plugin.json)
 [[ -n "$v" && "$v" != null ]] || err "plugin.json sem versão"
 [[ "$(jq -r '.metadata.version' .claude-plugin/marketplace.json)" == "$v" ]] \
   || err "marketplace.json divergiu de plugin.json ($v)"
-for f in plugin/skills/install/scripts/gen-config.sh plugin/skills/install/scripts/scaffold.sh; do
+for f in plugin/skills/install/scripts/gen-config.sh plugin/skills/install/scripts/scaffold.sh \
+         plugin/skills/install/scripts/gen-agents.sh; do
   grep -q "^VERSION=\"$v\"\$" "$f" \
     || err "$f não está em $v — arquivo gerado sairia com marca de versão errada (D3)"
 done

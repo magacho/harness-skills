@@ -131,15 +131,29 @@ done
 echo '[]' > "$root/.harness/baseline.json"
 echo '{}' > "$root/.harness/baseline-size.json"
 
+# Subagentes: a MESMA fonte do modo A (gen-agents.sh), DEPOIS da renomeação —
+# os módulos são lidos do disco, com o nome do domínio — e ANTES dos comandos,
+# porque o /review só delega ao `architect` se ele já estiver instalado.
+agentes=()
+while IFS= read -r m; do agentes+=(--modulo "$m"); done \
+  < <(cd "$root" && find modules -mindepth 1 -maxdepth 1 -type d 2>/dev/null | sort)
+if ags=$("$here/gen-agents.sh" "$root" "${agentes[@]+"${agentes[@]}"}" \
+      --gate "./.harness/gate-boundaries.sh" --config ".dependency-cruiser.js"); then
+  mapfile -t _e < <(jq -r '.escritos[]' <<<"$ags"); copiados+=("${_e[@]+"${_e[@]}"}")
+  mapfile -t _p < <(jq -r '.pulados[]' <<<"$ags");  pulados+=("${_p[@]+"${_p[@]}"}")
+else
+  echo "AVISO: gen-agents.sh falhou; .claude/agents/ ficou vazio." >&2
+fi
+
 # Comandos: a MESMA fonte do modo A (gen-commands.sh). O template não tem cópia
 # própria de /plan, /review, /stats nem /ship, e não vai ganhar: foi assim que o
 # /plan do modo B ficou sem a família E e o /ship sem o gate de tamanho. Roda
-# DEPOIS da cópia do template porque o /review depende do estado — o subagente
+# DEPOIS do gen-agents.sh porque o /review depende do estado — o subagente
 # `architect` já está no disco, então a delegação entra.
 # A lista do /ship é o que o template declara no package.json, os dois gates
 # incluídos. `pnpm boundaries`/`pnpm size` seriam o mesmo gate por outro nome;
 # citamos o script, como no modo A, para os dois /ship lerem igual.
-if cmds=$("$here/gen-commands.sh" "$root" \
+if cmds=$("$here/gen-commands.sh" "$root" --versao "$VERSION" \
       --verificado "pnpm typecheck" --verificado "pnpm lint" \
       --verificado ".harness/gate-boundaries.sh" --verificado ".harness/gate-size.sh" \
       --verificado "pnpm test"); then

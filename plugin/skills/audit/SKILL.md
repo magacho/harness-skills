@@ -23,8 +23,10 @@ com leitura manual: menos confiável e não reproduzível entre execuções.
 
 ```bash
 ./scripts/detect-stack.sh <repo>       # stack, layout, harness existente → JSON
-./scripts/check-claims.sh <repo>       # regra C4: as afirmações são verdadeiras?
+./scripts/check-claims.sh <repo>       # regra C4: as afirmações são verdadeiras? (CLAUDE.md e AGENTS.md & cia.)
+./scripts/context-size-status.sh <repo> # regra C5: linhas de cada CLAUDE.md contra o alvo
 ./scripts/boundary-status.sh <repo>    # grafo e dimensão do baseline
+./scripts/module-targets.sh <repo>     # módulos e alvos: TODOS os pais que casam (monorepo)
 ./scripts/size-status.sh <repo>        # god files: mediana, p95, quantos acima do teto
 ./scripts/telemetry-status.sh <repo>   # a trilha: existe? liga? o que registrou? (V12)
 ```
@@ -45,6 +47,12 @@ teto precisa ser discutido antes de instalar, não depois. Ele também sai com
 sem diretório de código reconhecido, ou adaptador que cruzou zero módulo. Isso
 **não é "sem violações"**: é dimensão desconhecida. Relate como lacuna e não
 conclua nada sobre a catraca a partir dela.
+
+Num monorepo, os alvos são **todos** os diretórios-pai que têm pacote com código
+(`packages/` *e* `apps/`, não só o primeiro). Se o repositório declara
+workspaces e faltam os links dos pacotes em `node_modules/`, o script avisa `WORKSPACES_SEM_LINKS` em
+`stderr`: import por nome de pacote fica sem resolver, e a contagem é um **piso**.
+Diga isso no relatório junto do número.
 
 `telemetry-status.sh` responde o que nenhuma leitura de arquivo responde: **o
 que os hooks efetivamente pegaram**. Ele não reimplementa nada — chama o mesmo
@@ -79,9 +87,40 @@ Leia o `CLAUDE.md` raiz e os de módulo. Avalie contra as regras C:
 
 - **C1/C4** — afirmações verdadeiras (o script já respondeu; interprete)
 - **C5** — tamanho do próprio `CLAUDE.md`: raiz ~60 linhas, módulo ~15. Acima
-  disso virou documentação. Não confunda com V10, que é tamanho de código
+  disso virou documentação. **O script já mediu**: `context-size-status.sh` sai
+  1 e lista em `acima_do_alvo` cada arquivo com `linhas`, `alvo` e `excesso`.
+  Cada um é achado com arquivo e número, nunca impressão ("o CLAUDE.md parece
+  longo"). O que a leitura acrescenta é **qual seção sai** (P1) — o número diz
+  que sobra, não o quê. Não confunda com V10, que é tamanho de código
 - **P1** — cada seção muda comportamento do agente? O que não muda, sai
 - **C3** — cada módulo declara o que importa e o que nunca importa?
+
+### 2.1. Instrução de outra ferramenta
+
+`detect-stack.sh → instrucoes_de_outras_ferramentas` lista `AGENTS.md`,
+`.cursorrules`, `.cursor/rules/*`, `.github/copilot-instructions.md`,
+`.windsurfrules`, `.clinerules` e `GEMINI.md`, cada um com a `relacao` que tem
+com o `CLAUDE.md`. Decisão de produto em `docs/adr/0003-instrucao-de-outra-ferramenta.md`:
+**relatar e propor, nunca converter.**
+
+- **`paralelo`** — o Claude não lê; a outra ferramenta lê. Leia os dois e
+  compare: comando, gerenciador, convenção, seção "Nunca". O `check-claims.sh`
+  já acusou o que é mecânico (`FALSA` por arquivo, `DIVERGE` de gerenciador, com
+  o lockfile como desempate); o resto é leitura, e cada contradição vai para
+  *Corrigir* com as duas frases lado a lado.
+- **`substitui-claude-md`** — não há `CLAUDE.md`, e o Claude Code lê o
+  `AGENTS.md` no lugar. Ele **é** o contexto: aplique C1–C5 a ele. E diga no
+  relatório que instalar o harness cria um `CLAUDE.md` e o `AGENTS.md` deixa de
+  ser lido, a menos que seja importado.
+- **`importado`** — o `CLAUDE.md` faz `@arquivo`. Uma fonte só para o Claude;
+  contradição entre os dois é contradição interna do contexto.
+- **`mesmo-arquivo`** — link simbólico. Nada a reconciliar.
+
+Coexistir é legítimo — o time pode usar duas ferramentas. **Nunca** mande para
+*Remover* só por existir: o arquivo é da outra ferramenta, e apagá-lo quebra o
+time que a usa. Proponha, na ordem: corrigir as falsas e as contradições;
+importar com `@arquivo` quando o conteúdo deve valer para o Claude também;
+manter separado quando são instruções de fato diferentes.
 
 ### 3. Tamanho e responsabilidade
 
@@ -118,7 +157,8 @@ desconhecido tem de aparecer em palavras, não só em número.
 Três listas, nesta ordem:
 
 1. **Remover** — instrução falsa, documentação disfarçada de instrução,
-   ferramenta conectada e não usada
+   ferramenta conectada e não usada. Arquivo de outra ferramenta **não** entra
+   aqui por existir (§2.1)
 2. **Corrigir** — o que existe mas está errado
 3. **Adicionar** — o que falta
 

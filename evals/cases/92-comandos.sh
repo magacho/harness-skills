@@ -28,13 +28,17 @@ t "E7: sai do caminho quando a demanda é clara" "grep -q 'Não re-interrogue' $
 echo "→ comandos: /review delega ao architect só onde ele existe"
 t "modo B delega (o agente está instalado)" \
   "[ -f $W/cmdB/.claude/agents/architect.md ] && grep -q 'subagente \`architect\`' $CB/review.md"
-t "modo A não delega (não instala agente, #4)" "! grep -q 'architect' $CA/review.md"
+t "modo A também delega (o agente está instalado, #4)" \
+  "[ -f $W/cmdA/.claude/agents/architect.md ] && grep -q 'subagente \`architect\`' $CA/review.md"
 t "nenhum marcador condicional vaza para o repositório" \
   "! grep -q 'se-instalado' $CA/review.md $CB/review.md"
-t "fora o bloco do agente, os dois /review são o mesmo texto" \
-  "diff <(grep -v 'architect\\|grafo de import' $CB/review.md | cat -s) <(cat -s $CA/review.md)"
-t "e o modo A não fica com linha em branco dupla no lugar do bloco" \
-  "! awk 'p==\"\" && \$0==\"\" && NR>1 {f=1} {p=\$0} END{exit !f}' $CA/review.md"
+t "os dois /review são o mesmo texto" "cmp -s $CA/review.md $CB/review.md"
+mkdir -p "$W/cmdD"
+$I/gen-commands.sh "$W/cmdD" > /dev/null 2>&1
+t "sem o agente no disco, o /review não delega (seria instrução falsa)" \
+  "! grep -q 'architect' $W/cmdD/.claude/commands/review.md"
+t "e não fica linha em branco dupla no lugar do bloco" \
+  "! awk 'p==\"\" && \$0==\"\" && NR>1 {f=1} {p=\$0} END{exit !f}' $W/cmdD/.claude/commands/review.md"
 
 echo "→ comandos: /ship do modo B roda os dois gates"
 t "cita o gate de tamanho"     "grep -q 'gate-size.sh' $CB/ship.md"

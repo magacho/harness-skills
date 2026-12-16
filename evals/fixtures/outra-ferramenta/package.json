@@ -1,0 +1,8 @@
+{
+  "name": "fixture-outra-ferramenta",
+  "private": true,
+  "scripts": {
+    "test": "echo 'testes verdes'",
+    "lint": "echo 'lint verde'"
+  }
+}

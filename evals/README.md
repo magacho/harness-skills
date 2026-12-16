@@ -19,20 +19,27 @@ os mesmos).
 | caso | prova |
 |---|---|
 | `05-guard-prod` | a dupla trava de produção, nos dois sentidos: bloqueia escrita e libera leitura |
-| `10-audit-contexto` | o audit lê stack, harness existente e afirmações do `CLAUDE.md` (C4) |
+| `10-audit-contexto` | o audit lê stack, harness existente, afirmações do `CLAUDE.md` (C4) e o tamanho de cada um (C5) |
 | `15-audit-dimensao` | quantos god files e quantas violações uma catraca congelaria |
 | `20-version` | `/harness:version`: as duas versões e a divergência entre elas |
 | `30-adapter` | contrato de quatro verbos, e o grafo TypeScript |
 | `40-plan` | `plan-install.sh`: modo, módulos do projeto, gates de hoje, veredito |
+| `42-monorepo` | monorepo TS: `packages/` e `apps/` entram nos dois gates e no contexto; workspace sem links é pendência dita |
 | `50-retrofit` | modo A: fases 1 e 3, idempotência, dono obrigatório |
 | `55-merge-settings` | o merge de `settings.json`: união, substituição, e a recusa |
+| `57-migracao` | reinstalar por cima de um harness 0.2.9 completo: atualiza o intocado, preserva o editado e relata o pulo, não afrouxa baseline |
 | `60-catraca-fronteira` | presença: diferença de conjunto, baseline só encolhe |
+| `65-anti-loop` | V5: o gate de turno bloqueia até o teto, libera com aviso em `stderr` e **zera** ao passar ou liberar; é mudo no verde; `cleanup.sh` apaga o rastro só da sessão |
+| `67-hook-silencioso` | V1: `on-edit.sh` sai 0 com stdout e stderr vazios, inclusive com o formatador do projeto falhando |
 | `70-catraca-tamanho` | grandeza: o número não sobe, `--tighten`, `--rename` |
 | `75-telemetria` | a trilha: registra sem falhar, sem vazar e sem falar; e o leitor não confunde zero com ausência de dado |
+| `87-outras-ferramentas` | `AGENTS.md`/`.cursorrules`: o audit nomeia, aplica C4 aos dois e acusa a contradição; a instalação avisa e não toca (ADR 0003) |
 | `80-sem-adaptador` | D4: a lacuna é dita, e a catraca de tamanho continua valendo |
 | `90-scaffold` | modo B: nomes do domínio real, baselines vazios, teto absoluto |
 | `92-comandos` | os dois modos instalam os comandos da mesma fonte; a diferença é só a derivada do estado |
+| `93-agentes` | o `architect` vai para os dois modos, de uma fonte só, com a fronteira do repositório real; citar subagente inexistente é instrução falsa |
 | `95-fumaca` | V9 de ponta a ponta, com a ferramenta de verdade |
+| `97-remocao` | `harness:remove`: instala, remove, e a árvore volta byte a byte — menos o arquivo editado à mão |
 
 **Cada caso monta o próprio repositório**, por `legado_instalado <nome>`. Antes
 havia um `$W/legado` atravessando meia suíte: a ordem dos blocos era carregada e
@@ -47,13 +54,16 @@ defeito que a divisão produziu na primeira tentativa.
 |---|---|
 | `assets/template/` (na skill `install`) | repositório conforme: nenhuma instrução falsa, harness completo |
 | `legado-com-instrucao-falsa/` | regra C4 — o achado mais comum |
+| `claude-md-inchado/` | regra C5 — raiz com 73 linhas e um módulo com 22: o contexto que virou manual |
 | `legado-com-ciclos/` | ciclo real e órfão real: baseline não vazio, e lint verde com typecheck vermelho |
 | `python-sem-adaptador/` | regra D4 — degradação declarada em voz alta |
 | `sem-harness/` | repositório cru não quebra a auditoria |
 | `repo-vazio/` | modo B, o trilho de greenfield |
 | `nao-merece-harness/` | **eval negativo:** script de uso único. A skill diz não |
+| `monorepo-ts/` | **monorepo** com `packages/*` e `apps/*`: ciclo entre pacotes, app que importa o interior de outro app, import por nome de workspace |
 | `ts-com-ciclo/` | **grafo TypeScript** com ciclo, órfão e imports sem extensão |
 | `legado-customizado/` | `.claude/settings.json` escrito à mão: cinco negações, um allow, um hook próprio e uma chave que o harness não conhece. Cada um é um caminho de perda do merge |
+| `harness-0.2.9-instalado/` | harness **completo** instalado pela 0.2.9 (gerado por ela, não escrito à mão): quatro hooks, dois gates, dois baselines com conteúdo, `CLAUDE.md` hierárquico, todos com marca `0.2.9` — e dois arquivos gerados editados depois (`guard-prod.sh` com regra local, `src/comum/CLAUDE.md` com a descrição preenchida). Base da migração entre versões e da lista de remoção (#3) |
 | `depcruise-bruto.json` | saída gravada da ferramenta: `normalize` e catraca rodam offline |
 
 ## O que cada eval de instalação prova
@@ -63,6 +73,12 @@ defeito que a divisão produziu na primeira tentativa.
 - **Idempotência** — rodar duas vezes não altera um byte, o dono registrado não
   é trocado por argumento de linha de comando, e a customização manual sobrevive
   com o pulo relatado (D3).
+- **Migração entre versões** — reinstalar a versão atual por cima do harness
+  0.2.9 reescreve o que é nosso e está intocado (conteúdo novo, não só a marca),
+  preserva os dois arquivos editados à mão e relata cada pulo; todo arquivo que
+  continua com a marca antiga tem de estar em `pulados`. Os baselines
+  preexistentes não afrouxam (V7), `/harness:version` acusa a divergência antes
+  e se cala depois, e uma segunda reinstalação não altera um byte.
 - **Stack sem adaptador** — instala todo o resto, e catraca, fumaça e gate saem
   com código 3 dizendo o que falta. Não aborta, não silencia (D4).
 - **Repo vazio** — scaffold renomeia módulos, imports e os paths da config junto,
@@ -159,11 +175,28 @@ trilha, e rodar a instalação de novo não enxerta uma segunda camada. Sem essa
 última verificação cada bloqueio valeria duas linhas e a estatística mostraria o
 dobro do que aconteceu — foi o primeiro defeito que a suíte pegou.
 
+## O monorepo que ficava com metade fora do gate
+
+`plan-install.sh` e `boundary-status.sh` procuravam módulos em `modules packages
+apps libs services src` e **paravam no primeiro diretório-pai que casava**. Num
+monorepo com `packages/` e `apps/`, `apps/` ficava fora de `boundary.targets`, de
+`size.targets` e do contexto — e o gate reportava verde sobre o que olhou. Todo
+fixture tinha um pai só, então nenhum eval reprovava.
+
+A detecção agora mora em um lugar só, `audit/scripts/module-targets.sh`, e os
+dois consumidores chamam em vez de reimplementar o laço. `42-monorepo` reprova 16
+vezes contra o código anterior. Os dois evals que fecham o argumento são o god
+file plantado em `apps/` entrando na catraca de tamanho (sem rede) e o ciclo
+**novo** plantado em `apps/` reprovando o gate instalado (com rede).
+
+O import por nome de workspace (`@mono/core`) é a outra metade: sem
+os links em `node_modules/` (sem install ou com install parcial), o `dependency-cruiser` o registra como não resolvido e a aresta
+some do grafo. Instalar dependências é escrita que o plano não faz sozinho, então
+vira pendência `D4 → R10` no plano e aviso `WORKSPACES_SEM_LINKS` no audit.
+
 ## Cobertura que falta
 
 Antes do primeiro release público (ver `docs/PLAN.md` §7):
 
-- Monorepo com pacotes
-- Repositório com harness de outra ferramenta (`.cursorrules`, `AGENTS.md`)
 - Repositório de terceiro. Harness testado só na casa do autor sempre parece
   funcionar.
