@@ -39,8 +39,14 @@ echo "→ install / monorepo: workspaces sem node_modules são ditos em voz alta
 t "pendência D4 de workspace sem links" \
   "jq -e '[.pendencias[] | select(test(\"D4 → R10: o repositório declara workspaces\"))] | length == 1' $W/mono.plan.json"
 WSOK=$W/mono-ws
-cp -a "$MF" "$WSOK"; mkdir -p "$WSOK/node_modules"
-t "com node_modules/ a pendência some" \
+cp -a "$MF" "$WSOK"; mkdir -p "$WSOK/node_modules/@mono"
+# node_modules/ sem os links (install parcial) ainda é piso, não total.
+t "node_modules/ sem os links do workspace mantém a pendência" \
+  "$I/plan-install.sh $WSOK 2>/dev/null | jq -e '[.pendencias[] | select(test(\"workspaces\"))] | length == 1'"
+for p in packages/core packages/billing apps/web apps/admin; do
+  ln -s "../../$p" "$WSOK/node_modules/@mono/$(basename $p)"
+done
+t "com os links do workspace a pendência some" \
   "$I/plan-install.sh $WSOK 2>/dev/null | jq -e '[.pendencias[] | select(test(\"workspaces\"))] | length == 0'"
 t "repositório sem workspaces não ganha a pendência" \
   "$I/plan-install.sh $F/legado-com-ciclos 2>/dev/null | jq -e '[.pendencias[] | select(test(\"workspaces\"))] | length == 0'"

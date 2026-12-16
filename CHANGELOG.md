@@ -32,6 +32,9 @@ confiança.
   `packages/` e `apps/`, só `packages/` entrava em `boundary.targets`,
   `size.targets` e no contexto, e o gate reportava verde sobre o que olhou.
   Agora entram **todos** os pais com código, e um `CLAUDE.md` por pacote.
+  Muda o plano de quem tem mais de um pai, mesmo sem ser monorepo (`src/` com
+  `modules/`, `libs/` com `services/`): os alvos passam a incluir todos. Uma
+  reinstalação nesses repositórios amplia `boundary.targets` e `size.targets`.
 
 ### Adicionado — detecção única de alvos (#9)
 - **`audit/scripts/module-targets.sh`** — detecção única de módulos e alvos,

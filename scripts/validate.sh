@@ -208,7 +208,7 @@ for consumidor in plugin/skills/install/scripts/plan-install.sh \
   grep -qE 'for parent in ' "$consumidor" \
     && err "$consumidor tem laço próprio sobre os diretórios-pai — foi assim que o monorepo perdeu apps/"
 done
-grep -qwE 'break' $MT && err "$MT voltou a parar no primeiro diretório-pai"
+grep -v '^[[:space:]]*#' $MT | grep -qw 'break' && err "$MT voltou a parar no primeiro diretório-pai"
 [[ -f evals/cases/42-monorepo.sh ]] || err "monorepo sem eval (PLAN.md §7, formato 2)"
 
 echo "→ varredura de arquivo-fonte mora em um lugar só"

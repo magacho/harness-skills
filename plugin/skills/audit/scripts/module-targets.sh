@@ -62,7 +62,18 @@ if [[ -f "$root/package.json" ]] \
   ws_decl=true
 fi
 [[ -f "$root/pnpm-workspace.yaml" ]] && ws_decl=true
-[[ $ws_decl == true && -d "$root/node_modules" ]] && ws_ok=true
+# node_modules/ existir não basta: install parcial, ou só a dependência raiz,
+# deixa o diretório sem os links do workspace — e a contagem seguiria piso com
+# cara de total. Resolvido é cada pacote com nome achar seu link.
+if [[ $ws_decl == true && -d "$root/node_modules" ]]; then
+  ws_ok=true
+  for m in "${modulos[@]+"${modulos[@]}"}"; do
+    [[ -f "$root/$m/package.json" ]] || continue
+    nome=$(jq -r '.name // empty' "$root/$m/package.json" 2>/dev/null)
+    [[ -n "$nome" ]] || continue
+    [[ -e "$root/node_modules/$nome" ]] || ws_ok=false
+  done
+fi
 
 jq -n \
   --argjson modulos "$(printf '%s\n' "${modulos[@]+"${modulos[@]}"}" | jq -R . | jq -s 'map(select(length>0))')" \
