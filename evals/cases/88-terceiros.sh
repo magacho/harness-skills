@@ -153,3 +153,12 @@ printf 'Rode `npm run inexistente`.\n' > "$PM/node_modules/dep/AGENTS.md"
 printf 'Rode `npm run inexistente`.\n' > "$PM/dist/CLAUDE.md"
 t "node_modules/ e dist/ da raiz ficam de fora" \
   "! $A/check-claims.sh $PM 2>&1 | grep -qE '^== (node_modules|dist)/'"
+
+echo "→ decisões / nome de script hostil não vira comando"
+PH=$W/terc-hostil; cp -a $F/legado-com-ciclos "$PH"
+jq '.scripts |= with_entries(select(.key != "typecheck")) | .scripts["typecheck-;touch pwned;"]="true"' \
+  "$PH/package.json" > "$PH/p.json" && mv "$PH/p.json" "$PH/package.json"
+$I/plan-install.sh "$PH" --executar-gates > "$W/terc-hostil.plan.json" 2>/dev/null
+t "chave hostil não é escolhida"               "jq -e '.gates_hoje.typecheck.comando | (. == null or . == \"\" or (test(\"pwned\") | not))' $W/terc-hostil.plan.json"
+t "e nada roda fora do script"                 "[ ! -e $PH/pwned ] && [ ! -e pwned ]"
+

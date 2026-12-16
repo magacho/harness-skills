@@ -103,6 +103,8 @@ mapfile -t alvos < <(jq -r '.alvos[]' <<<"$modjson")
 # O nome do script varia: `test:typecheck` (excalidraw), `typecheck-packages`
 # (trpc). Procurar só `typecheck` deixava o gate de fora sem dizer nada (#12).
 # Primeiro o nome exato; depois as variações comuns, na ordem.
+# O nome vem de chave do package.json alheio e acaba virando comando do gate:
+# só passa nome sem nada que o shell interprete (revisão do PR 38).
 acha_script() {  # $1 = lint|typecheck → nome do script, ou vazio
   [[ -f "$root/package.json" ]] || return 0
   local tipo="$1"
@@ -113,7 +115,7 @@ acha_script() {  # $1 = lint|typecheck → nome do script, ou vazio
     jq -r '.scripts // {} | keys as $k
       | ( (["typecheck","type-check","check-types","typecheck:all","types","tsc"] | map(select(. as $n | $k | index($n))))
         + ($k | map(select(test("(^|:)type-?check$|^typecheck[-:]|^check:types$"))) ) )
-      | first // empty' "$root/package.json" 2>/dev/null
+      | map(select(test("^[A-Za-z0-9:._-]+$"))) | first // empty' "$root/package.json" 2>/dev/null
   fi
 }
 gate_status() {  # $1 = lint|typecheck
@@ -128,7 +130,7 @@ gate_status() {  # $1 = lint|typecheck
   [[ "$pm" == unknown || "$pm" == go || "$pm" == uv || "$pm" == poetry ]] && pm=npm
   local run="$pm run $nome"
   [[ $executar -eq 1 ]] || { echo "nao-executado|$run"; return; }
-  if (cd "$root" && eval "$run" >/dev/null 2>&1); then echo "verde|$run"; else echo "vermelho|$run"; fi
+  if (cd "$root" && "$pm" run "$nome" >/dev/null 2>&1); then echo "verde|$run"; else echo "vermelho|$run"; fi
 }
 IFS='|' read -r lint_st lint_cmd <<<"$(gate_status lint)"
 IFS='|' read -r tc_st tc_cmd <<<"$(gate_status typecheck)"
