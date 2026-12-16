@@ -3,7 +3,7 @@
 Issue #12. Todo fixture da suíte foi escrito por quem escreveu o produto; os três
 defeitos mais caros até a 0.3.0 nasceram de contato com repositório de verdade.
 Esta rodada repete o contato de propósito, em repositórios que ninguém do
-harness escreveu, e transforma cada achado em eval (`evals/cases/85-terceiros.sh`).
+harness escreveu, e transforma cada achado em eval (`evals/cases/87-terceiros.sh`).
 
 ## O que rodou, e onde
 
@@ -27,7 +27,7 @@ Clone raso, código aberto, sem nenhuma alteração nos repositórios.
 
 ## O que o audit disse de errado ou de vazio
 
-Cada linha tem eval em `85-terceiros`; 25 dos 28 reprovam no código anterior a
+Cada linha tem eval em `87-terceiros`; 25 dos 28 reprovam no código anterior a
 esta correção (os outros 3 são guardas contra o exagero da correção).
 
 | # | achado | onde | o que acontecia | agora |

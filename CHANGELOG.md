@@ -28,7 +28,7 @@ confiança.
 
 ### Corrigido — contato com repositório de terceiro (#12)
 Seis repositórios open-source (excalidraw, hono, trpc, zod, flask, cobra);
-relatório em `docs/validacao/terceiros-2026-12.md`, evals em `85-terceiros`.
+relatório em `docs/validacao/terceiros-2026-12.md`, evals em `87-terceiros`.
 - **`gen-config.sh` fase 3 escrevia afirmação falsa** no `CLAUDE.md` de módulo
   de monorepo: pacote do workspace importado pelo nome não resolve sem
   `node_modules`, e o módulo saía como "não importa nenhum outro módulo". O
