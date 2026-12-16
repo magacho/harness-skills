@@ -19,7 +19,7 @@ os mesmos).
 | caso | prova |
 |---|---|
 | `05-guard-prod` | a dupla trava de produção, nos dois sentidos: bloqueia escrita e libera leitura |
-| `10-audit-contexto` | o audit lê stack, harness existente e afirmações do `CLAUDE.md` (C4) |
+| `10-audit-contexto` | o audit lê stack, harness existente, afirmações do `CLAUDE.md` (C4) e o tamanho de cada um (C5) |
 | `15-audit-dimensao` | quantos god files e quantas violações uma catraca congelaria |
 | `20-version` | `/harness:version`: as duas versões e a divergência entre elas |
 | `30-adapter` | contrato de quatro verbos, e o grafo TypeScript |
@@ -46,6 +46,7 @@ defeito que a divisão produziu na primeira tentativa.
 |---|---|
 | `assets/template/` (na skill `install`) | repositório conforme: nenhuma instrução falsa, harness completo |
 | `legado-com-instrucao-falsa/` | regra C4 — o achado mais comum |
+| `claude-md-inchado/` | regra C5 — raiz com 73 linhas e um módulo com 22: o contexto que virou manual |
 | `legado-com-ciclos/` | ciclo real e órfão real: baseline não vazio, e lint verde com typecheck vermelho |
 | `python-sem-adaptador/` | regra D4 — degradação declarada em voz alta |
 | `sem-harness/` | repositório cru não quebra a auditoria |

@@ -45,6 +45,27 @@ t "caminho presente mas não executável reprova" "! $A/check-claims.sh $CP"
 chmod +x "$CP/.harness/gate-boundaries.sh"
 t "caminho presente e executável passa"   "$A/check-claims.sh $CP"
 
+echo "→ audit / context-size-status (regra C5)"
+# Era leitura do modelo: detect-stack só contava os CLAUDE.md de módulo, nenhuma
+# linha era medida. O fixture tem raiz com 73 linhas (alvo 60), um módulo com 22
+# (alvo 15) e um módulo dentro do alvo.
+CI=$F/claude-md-inchado
+CS="$A/context-size-status.sh"
+# Sai 1, não "qualquer coisa diferente de 0": script ausente também sairia != 0.
+t "CLAUDE.md acima do alvo reprova (C5)"  "$CS $CI; [ \$? -eq 1 ]"
+t "acusa a raiz com o número"             "{ $CS $CI || true; } | jq -e '.acima_do_alvo[] | select(.arquivo==\"CLAUDE.md\" and .linhas==73 and .alvo==60 and .excesso==13)'"
+t "acusa o módulo com o número"           "{ $CS $CI || true; } | jq -e '.acima_do_alvo[] | select(.arquivo==\"src/cobranca/CLAUDE.md\" and .linhas==22 and .alvo==15)'"
+t "módulo dentro do alvo não é achado"    "{ $CS $CI || true; } | jq -e '.acima_do_alvo | length==2 and all(.arquivo != \"src/comum/CLAUDE.md\")'"
+t "os alvos são parametrizáveis"          "$CS $CI --root-target 80 --module-target 30 | jq -e '.acima_do_alvo==[]'"
+t "repo sem CLAUDE.md diz isso, e não quebra" "$CS $F/sem-harness | jq -e '.estado==\"sem-claude-md\"'"
+# A poda é a do gate: CLAUDE.md em artefato de build não é contexto do agente, e
+# um find próprio aqui foi exatamente a divergência corrigida em 0.2.7.
+CB=$W/claude-md-build; cp -a "$CI" "$CB"; mkdir -p "$CB/dist" "$CB/node_modules/x"
+python3 -c "open('$CB/dist/CLAUDE.md','w').write(chr(10).join(['x']*500)+chr(10))"
+cp "$CB/dist/CLAUDE.md" "$CB/node_modules/x/CLAUDE.md"
+t "CLAUDE.md em dist/ e node_modules/ não entra" "{ $CS $CB || true; } | jq -e '.modulos==2 and (.acima_do_alvo|length)==2'"
+t "detect-stack conta pela mesma medição" "$A/detect-stack.sh $CB | jq -e '.claude_md_module_count==2'"
+
 echo "→ audit / read-only"
 before=$(find $T $F -type f -newermt '-1 second' 2>/dev/null | wc -l)
 $A/detect-stack.sh $T >/dev/null; $A/check-claims.sh $T >/dev/null
