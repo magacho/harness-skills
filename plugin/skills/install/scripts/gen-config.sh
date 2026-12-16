@@ -207,7 +207,11 @@ SHIP
   copy_marked "$here/../assets/gate/size.sh" ".harness/gate-size.sh" "#"
   if [[ -n "$adapter" ]]; then
     copy_marked "$here/adapters/$adapter.sh" ".harness/adapters/$adapter.sh" "#"
-    if [[ ! -e "$root/$bcfg" ]]; then
+    # Config com a nossa marca é nossa: passa por write_marked, que reescreve se
+    # está intocada e pula (relatando) se foi editada. Sem isso, a config gerada
+    # por uma versão anterior ficava congelada para sempre — o teste do "já
+    # existe" não distinguia a nossa da do projeto (#10).
+    if [[ ! -e "$root/$bcfg" ]] || grep -q 'harness-generated:' "$root/$bcfg"; then
       local_cfg=$("$here/adapters/$adapter.sh" generate-config "$root" "$(IFS=,; echo "${targets[*]}")" \
         | grep -v 'harness-generated:')
       write_marked "$bcfg" "//" <<<"$local_cfg"
