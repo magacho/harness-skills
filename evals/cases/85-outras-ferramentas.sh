@@ -47,6 +47,19 @@ t "AGENTS.md sem CLAUDE.md ainda é verificado" \
 t "link simbólico não é verificado duas vezes" \
   "printf -- '- \`./nao-existe.sh\`\n' > $RL/link/AGENTS.md; [ \$({ $A/check-claims.sh $RL/link || true; } | grep -c 'FALSA') -eq 1 ]"
 
+# Regressão (revisão do PR #27): comando nativo do gerenciador era lido como
+# script do package.json — `npm install` saía FALSA, agora em todo arquivo.
+NV=$W/nativos
+mkdir -p "$NV"; echo '{"scripts":{"test":"x"}}' > "$NV/package.json"
+printf -- '- `pnpm install`\n- `pnpm test`\n' > "$NV/CLAUDE.md"
+printf -- '- `pnpm install`\n- `pnpm dlx tsx a.ts`\n- `pnpm add -D x`\n' > "$NV/AGENTS.md"
+t "comando nativo do gerenciador não é instrução falsa" "$A/check-claims.sh $NV"
+t "mas atalho de script continua verificado (npm test sem scripts.test)" \
+  "printf -- '- \`npm test\`\n' > $RL/link/AGENTS.md; echo '{}' > $RL/link/package.json; { $A/check-claims.sh $RL/link || true; } | grep -q 'FALSA npm test'"
+printf -- '- `npm install`\n' > "$NV/.cursorrules"
+t "e gerenciador divergente num comando nativo ainda é contradição" \
+  "{ $A/check-claims.sh $NV || true; } | grep -q 'DIVERGE .cursorrules usa npm'"
+
 echo "→ install / não converte nem apaga (ADR 0003)"
 OI=$W/outra-instalada
 cp -a "$F/legado-com-ciclos" "$OI"; cp "$OF/AGENTS.md" "$OF/.cursorrules" "$OI/"

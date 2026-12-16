@@ -36,8 +36,16 @@ verifica() {
   #    harness gera cita o gate; sem esta checagem, apagar o gate não aparecia
   #    como instrução falsa e o audit reportava "falsas=0".
   mapfile -t paths < <(grep -oE '`\./[^`]+`' "$arq" | tr -d '`' | awk '{print $1}' | sort -u)
-  total_afirm=$((total_afirm + ${#claims[@]} + ${#paths[@]}))
+  # O gerenciador entra na checagem de divergência com QUALQUER comando, inclusive
+  # os nativos: `npm install` num repositório pnpm é a contradição que importa.
   pms[$arq]=$(printf '%s\n' "${claims[@]+"${claims[@]}"}" | awk '$1!="make" && NF{print $1}' | sort -u | tr '\n' ' ')
+  # Mas comando nativo do gerenciador não é script do package.json: `npm install`,
+  # `yarn add`, `pnpm dlx` existem sem nenhuma linha no manifesto. Sem este
+  # filtro, eram acusados de FALSA. `test` e `start` NÃO entram: `npm test` roda
+  # scripts.test e é falso se ele não existe.
+  mapfile -t claims < <(printf '%s\n' "${claims[@]+"${claims[@]}"}" | awk 'NF && !($1!="make" && NF==2 &&
+    $2 ~ /^(install|i|ci|add|remove|rm|uninstall|un|init|create|exec|dlx|x|update|up|upgrade|audit|publish|link|unlink|outdated|why|info|list|ls|config|cache|login|logout|pack|prune|dedupe|rebuild|import|fetch|store|patch|version|help)$/)')
+  total_afirm=$((total_afirm + ${#claims[@]} + ${#paths[@]}))
 
   for c in "${claims[@]+"${claims[@]}"}"; do
     script=$(awk '{print $NF}' <<<"$c")
