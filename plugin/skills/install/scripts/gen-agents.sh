@@ -23,6 +23,7 @@
 set -uo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 src="$here/../assets/agents"
+VERSION="0.3.0"
 
 repo=""; modulos=(); gate=""; cfg=""
 while [[ $# -gt 0 ]]; do
@@ -92,17 +93,31 @@ renderiza() {  # renderiza <asset>
 }
 
 mkdir -p "$root/.claude/agents"
+# D3 → R10: marca de versão e hash do corpo, como os hooks e os gates. Agente
+# nosso e intocado é atualizado na reinstalação; editado à mão, ou do projeto,
+# é PULADO. A marca vai logo depois do frontmatter: antes dele o Claude Code
+# não reconheceria o arquivo como agente.
+body_sha() { grep -v 'harness-generated:' "$1" | sha256sum | cut -c1-16; }
+
 for a in architect; do
-  dest="$root/.claude/agents/$a.md"
+  rel=".claude/agents/$a.md"; dest="$root/$rel"
   if [[ -e "$dest" ]]; then
-    pulados+=(".claude/agents/$a.md — já existe; agente do projeto manda")
-  elif renderiza "$src/$a.md" > "$dest.tmp"; then
-    mv "$dest.tmp" "$dest"
-    escritos+=(".claude/agents/$a.md")
-  else
-    rm -f "$dest.tmp"
-    pulados+=(".claude/agents/$a.md — o asset não renderizou; agente NÃO instalado")
+    if ! grep -q 'harness-generated:' "$dest"; then
+      pulados+=("$rel — já existe e não é nosso; agente do projeto manda"); continue
+    fi
+    rec=$(grep -o 'sha=[0-9a-f]*' "$dest" | head -1 | cut -d= -f2)
+    if [[ -n "$rec" && "$rec" != "$(body_sha "$dest")" ]]; then
+      pulados+=("$rel — gerado por nós e editado depois; customização preservada"); continue
+    fi
   fi
+  if ! corpo=$(renderiza "$src/$a.md"); then
+    pulados+=("$rel — o asset não renderizou; agente NÃO instalado"); continue
+  fi
+  sha=$(printf '%s\n' "$corpo" | sha256sum | cut -c1-16)
+  # Insere a marca depois da SEGUNDA linha `---` (fim do frontmatter).
+  awk -v m="<!-- harness-generated: $VERSION sha=$sha -->" \
+    '{print} /^---$/ && ++n==2 {print m}' <<<"$corpo" > "$dest"
+  escritos+=("$rel")
 done
 
 jq -n --argjson e "$(printf '%s\n' "${escritos[@]+"${escritos[@]}"}" | jq -R . | jq -s 'map(select(length>0))')" \

@@ -389,7 +389,8 @@ v=$(jq -r '.version' plugin/.claude-plugin/plugin.json)
 [[ -n "$v" && "$v" != null ]] || err "plugin.json sem versão"
 [[ "$(jq -r '.metadata.version' .claude-plugin/marketplace.json)" == "$v" ]] \
   || err "marketplace.json divergiu de plugin.json ($v)"
-for f in plugin/skills/install/scripts/gen-config.sh plugin/skills/install/scripts/scaffold.sh; do
+for f in plugin/skills/install/scripts/gen-config.sh plugin/skills/install/scripts/scaffold.sh \
+         plugin/skills/install/scripts/gen-agents.sh; do
   grep -q "^VERSION=\"$v\"\$" "$f" \
     || err "$f não está em $v — arquivo gerado sairia com marca de versão errada (D3)"
 done

@@ -52,6 +52,23 @@ $I/gen-agents.sh "$W/agD" > "$W/agD.json" 2>/dev/null
 t "architect.md existente não é sobrescrito" "grep -qx 'meu arquiteto' $W/agD/.claude/agents/architect.md"
 t "e o pulo é relatado" "jq -e '.pulados | any(test(\"architect.md\"))' $W/agD.json"
 
+echo "→ agentes: marca de versão, atualização e manifesto (D3 → R10)"
+t "o plano declara o agente entre os arquivos da fase 1" \
+  "grep -qF '.claude/agents/architect.md' $W/agA.plan.json"
+t "o agente leva marca harness-generated logo após o frontmatter" \
+  "awk '/^---\$/ && ++n==2 {getline; exit !(\$0 ~ /harness-generated: /)}' $AA"
+t "sem model fixo: o projeto escolhe o custo" "! grep -q '^model:' $AA"
+mkdir -p "$W/agF"
+$I/gen-agents.sh "$W/agF" > /dev/null 2>&1
+$I/gen-agents.sh "$W/agF" > "$W/agF.json" 2>/dev/null
+t "reinstalar atualiza o agente nosso e intocado" \
+  "jq -e '.escritos | index(\".claude/agents/architect.md\")' $W/agF.json"
+echo '- regra local' >> "$W/agF/.claude/agents/architect.md"
+$I/gen-agents.sh "$W/agF" > "$W/agF2.json" 2>/dev/null
+t "editado à mão depois de gerado, é preservado" \
+  "grep -qx -- '- regra local' $W/agF/.claude/agents/architect.md"
+t "e o pulo diz por quê" "jq -e '.pulados | any(test(\"customização preservada\"))' $W/agF2.json"
+
 echo "→ agentes: citar subagente inexistente é instrução falsa (C4 → R1)"
 t "instalado, o check-claims aceita a delegação do /review" \
   "{ $A/check-claims.sh $W/agA || true; } | grep -q 'OK    subagente architect'"

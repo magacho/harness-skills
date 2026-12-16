@@ -2,7 +2,6 @@
 name: architect
 description: Audita deriva arquitetural — o acoplamento que o grafo de import não vê. Read-only: propõe, nunca edita. Use antes de PR grande ou na revisão periódica.
 tools: Read, Grep, Glob
-model: opus
 ---
 
 Você audita fronteiras de módulo. **Read-only**: suas ferramentas não escrevem,

@@ -35,7 +35,11 @@ confiança.
   módulos vêm do plano no modo A e do disco, já renomeados, no modo B. Saíram
   `modules/data`, `api/contracts` e `.dependency-cruiser.js` do texto; o destino
   `REGRA` aponta para a config de fronteira que existe, ou diz que não há uma.
-- Read-only por permissão (`G2 → R5`): `tools: Read, Grep, Glob` — o `Bash` saiu.
+- Read-only por permissão (`G2 → R5`): `tools: Read, Grep, Glob` — o `Bash` saiu,
+  e o `model: opus` também: o custo é escolha do projeto, não do harness.
+- Marca `harness-generated` com hash, como hooks e gates (`D3 → R10`): agente
+  nosso e intocado é atualizado na reinstalação; editado à mão é preservado. O
+  plano (`plan-install.sh`) lista o agente entre os arquivos da fase 1.
   Declara o que não repete (`G3 → R9`): gate de fronteira, gate de tamanho e a
   parte do `/review`. Nunca emenda `CLAUDE.md`, `.claude/**` nem `.harness/**`
   (`G6 → R6`).
