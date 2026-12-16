@@ -164,12 +164,31 @@ Dois campos dizem o **alcance** da medição. `fora_do_grafo` conta, por
 diretório de topo, o código que não está em nenhum alvo — sem gate de fronteira
 nem catraca de tamanho. `imports_internos_nao_resolvidos` conta os imports de
 pacote do próprio workspace que ficaram fora do grafo: acima de zero, `violacoes`
-é piso. Sem os links do workspace o aviso é `WORKSPACES_SEM_LINKS`; com os links
-e ainda acima de zero, `GRAFO_PARCIAL` (condição de export própria).
+é piso, e o aviso é `GRAFO_PARCIAL`. O normal é zero: o adaptador mapeia
+`@escopo/pacote` para o diretório do pacote pelo nome do `package.json`, sem
+depender dos links em `node_modules/`.
 
 `size-status.sh` mede a raiz inteira (`acima_do_teto`), e também
 `acima_do_teto_nos_alvos` — o número que o plano mostra e a catraca congela — e
 `acima_do_teto_em_teste`, porque arquivo de teste grande é outra conversa.
+Arquivo com marca de gerado nas 10 primeiras linhas (`@generated`, `DO NOT
+EDIT`, `auto-generated`) fica fora da medição e é listado em
+`excluidos_gerados` (`arquivo`, `linhas`). Na catraca instalada vale o mesmo,
+com uma exceção: arquivo que já está no baseline continua preso nele mesmo se
+ganhar a marca depois. Gerado novo acima do teto passa, e o gate diz
+`GERADO fora da catraca: <arquivo>`.
+
+`check-claims.sh` também verifica o `CLAUDE.md` e o `AGENTS.md` de cada módulo,
+com cabeçalho `== <arquivo> (módulo)`: script contra o `package.json` do módulo
+(o da raiz se ele não tem), caminho relativo ao módulo ou à raiz. Link
+`CLAUDE.md → AGENTS.md` conta uma vez. Módulo não entra no `DIVERGE`.
+
+`plan-install.sh` não executa o `lint` nem o `typecheck` do projeto sem
+`--executar-gates`: sem a flag, `gates_hoje.<gate>.estado` é `nao-executado` e a
+pendência pede o ok. O `typecheck` é procurado também como `type-check`,
+`check-types`, `test:typecheck`, `typecheck:all` e variações; projeto
+TypeScript sem nenhum deles recebe a pendência "sem script de typecheck
+reconhecido".
 
 Quando não consegue medir, sai com código **3** e diz por quê, em vez de
 reportar verde sem ter cruzado o grafo:
@@ -230,7 +249,10 @@ assim é como o harness ganha má fama.
     ./scripts/plan-install.sh <repo>
 
 Read-only. Devolve modo, veredito, módulos reais, alvos de fronteira, quais
-gates passam **hoje**, o manifesto completo e as pendências:
+gates passam **hoje**, o manifesto completo e as pendências. O exemplo abaixo é
+a segunda rodada, com `--executar-gates` depois do ok; na primeira, os dois
+gates saem `nao-executado` e a pendência pede o ok antes de rodar código do
+projeto:
 
 ```json
 {

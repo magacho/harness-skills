@@ -17,6 +17,28 @@ while IFS=$'\t' read -r f _ferr rel; do
   arquivos+=("$f"); rotulos+=("$f ($rel)")
 done < <("$here/outras-ferramentas.sh" .)
 
+# Instruções de MÓDULO (#12): `packages/a/CLAUDE.md`, `apps/web/AGENTS.md`. O
+# Claude Code lê o CLAUDE.md do diretório em que trabalha, então afirmação falsa
+# ali engana igual. Cada uma é verificada a partir do diretório dela: o
+# package.json e o Makefile do módulo (o da raiz quando ele não tem), caminho
+# relativo ao módulo ou à raiz. CLAUDE.md que é link para o AGENTS.md ao lado
+# conta uma vez só.
+modulos=(); declare -A emodulo=() real=()
+# Os da raiz entram primeiro: módulo que é link para o AGENTS.md da raiz não
+# é verificado de novo.
+for f in "${arquivos[@]+"${arquivos[@]}"}"; do r=$(realpath "$f" 2>/dev/null) && real[$r]=1; done
+while IFS= read -r f; do
+  f="${f#./}"
+  r=$(realpath "$f" 2>/dev/null) || continue
+  [[ -f "$r" && -z "${real[$r]:-}" ]] || continue
+  real[$r]=1; modulos+=("$f"); emodulo[$f]=1
+# Sem -mindepth: com ele o find não poda node_modules/ e dist/ da raiz (nível 1).
+# O -path './*/*' é que tira os da raiz, já verificados acima.
+done < <(find . \( -name node_modules -o -name .git -o -name .harness -o -name .claude \
+           -o -name dist -o -name build -o -name vendor -o -name .venv \) -prune \
+           -o \( -name CLAUDE.md -o -name AGENTS.md \) -path './*/*' -print 2>/dev/null | sort)
+for f in "${modulos[@]+"${modulos[@]}"}"; do arquivos+=("$f"); rotulos+=("$f (módulo)"); done
+
 # Os comandos do projeto entram só pela checagem de subagente (#4): é onde o
 # /review delega ao `architect`.
 shopt -s nullglob
@@ -25,6 +47,7 @@ shopt -u nullglob
 
 if [[ ! -f CLAUDE.md ]]; then
   [[ ${#arquivos[@]} -eq 0 && ${#comandos[@]} -eq 0 ]] && { echo "SEM_CLAUDE_MD"; exit 0; }
+  # Só módulo: o "SEM_CLAUDE_MD" é sobre a raiz; os dos módulos seguem abaixo.
   if [[ ${#comandos[@]} -gt 0 ]]; then echo "SEM_CLAUDE_MD (os comandos do projeto ainda são verificados)"
   else echo "SEM_CLAUDE_MD"; fi
 fi
@@ -43,7 +66,7 @@ EMBUTIDOS="general-purpose Explore Plan statusline-setup claude-code-guide"
 agentes_de() { grep -ohiE 'sub-?agen(te|t)s? `[A-Za-z0-9_-]+`' "$@" 2>/dev/null \
   | grep -oE '`[^`]+`' | tr -d '`' | sort -u; }
 verifica_agente() {
-  if [[ -f ".claude/agents/$1.md" || " $EMBUTIDOS " == *" $1 "* ]]; then
+  if [[ -f "${RAIZ:-.}/.claude/agents/$1.md" || " $EMBUTIDOS " == *" $1 "* ]]; then
     echo "OK    subagente $1"; ok=$((ok+1))
   else
     echo "FALSA subagente $1  (.claude/agents/$1.md não existe)"; bad=$((bad+1))
@@ -63,15 +86,20 @@ trechos_de() {
 NATIVOS=" install i ci add remove rm uninstall un init create exec dlx x update up upgrade audit publish link unlink outdated why info list ls config cache login logout pack prune dedupe rebuild import fetch store patch version help env "
 # Cara de afirmação, mas este script não sabe conferir: declarado, nunca "ok" (D4).
 OUTROS='^(npx|bunx|uv|uvx|poetry|pip|python3?|pytest|tox|nox|go|cargo|rustc|mvn|gradle|\./gradlew|dotnet|bundle|rake|just|task|docker|docker-compose|deno|turbo|nx)( |$)'
-pkg_tem_script() { [[ -f package.json ]] && jq -e --arg s "$1" '.scripts[$s] // empty' package.json >/dev/null 2>&1; }
-pkg_tem_dep() { [[ -f package.json ]] && jq -e --arg s "$1" \
-  '[.dependencies, .devDependencies, .optionalDependencies] | map(select(. != null) | has($s)) | any' package.json >/dev/null 2>&1; }
+# PKG/MAKE/BASE mudam por arquivo: no módulo, o manifesto dele (o da raiz se
+# ele não tem) e caminho relativo a ele ou à raiz.
+RAIZ="$PWD"; PKG=package.json; MAKE=Makefile; BASE=""
+pkg_tem_script() { [[ -f "$PKG" ]] && jq -e --arg s "$1" '.scripts[$s] // empty' "$PKG" >/dev/null 2>&1; }
+pkg_tem_dep() { [[ -f "$PKG" ]] && jq -e --arg s "$1" \
+  '[.dependencies, .devDependencies, .optionalDependencies] | map(select(. != null) | has($s)) | any' "$PKG" >/dev/null 2>&1; }
+# Caminho que o arquivo cita: vale relativo ao diretório dele ou à raiz.
+onde() { if [[ -e "$1" ]]; then echo "$1"; elif [[ -n "$BASE" && -e "$RAIZ/$1" ]]; then echo "$RAIZ/$1"; fi; }
 
 verifica() {
   local arq="$1" t cmd a1 a2 chave veredito motivo script topo gs=""
   local -a w
   local -A visto=()
-  mapfile -t agentes < <(agentes_de "$arq")
+  mapfile -t agentes < <(agentes_de "${arq##*/}")
   while IFS= read -r t; do
     [[ -n "$t" ]] || continue
     read -r -a w <<<"$t"
@@ -81,7 +109,7 @@ verifica() {
       make)
         [[ -n "$a1" && "$a1" != -* ]] || continue
         chave="make $a1"
-        if [[ -f Makefile ]] && grep -qE "^${a1}:" Makefile; then veredito=OK
+        if [[ -f "$MAKE" ]] && grep -qE "^${a1}:" "$MAKE"; then veredito=OK
         else veredito=FALSA; motivo="alvo ausente no Makefile"; fi ;;
       npm|pnpm|yarn|bun|nub)
         [[ -n "$a1" ]] || continue
@@ -114,10 +142,10 @@ verifica() {
       ./*)
         # Caminho executável — `./.harness/gate-boundaries.sh --tighten`. O
         # CLAUDE.md que o próprio harness gera cita o gate.
-        chave="$cmd"
-        if [[ ! -e "$cmd" ]]; then veredito=FALSA; motivo="caminho não existe"
-        elif [[ -d "$cmd" ]]; then veredito=OK
-        elif [[ ! -x "$cmd" ]]; then veredito=FALSA; motivo="existe mas não é executável"
+        chave="$cmd"; local alvo; alvo=$(onde "$cmd")
+        if [[ -z "$alvo" ]]; then veredito=FALSA; motivo="caminho não existe"
+        elif [[ -d "$alvo" ]]; then veredito=OK
+        elif [[ ! -x "$alvo" ]]; then veredito=FALSA; motivo="existe mas não é executável"
         else veredito=OK; fi ;;
       *)
         if [[ ${#w[@]} -eq 1 && "$cmd" == */* && "$cmd" != *[\<\>\*\{\}\$:@\(\)]* && "$cmd" != .* ]]; then
@@ -125,9 +153,9 @@ verifica() {
           # primeiro segmento existe na raiz — `zod/mini` é especificador de
           # import, e acusá-lo seria afirmação falsa nossa.
           topo="${cmd%%/*}"
-          [[ -e "$topo" ]] || continue
+          [[ -n "$(onde "$topo")" ]] || continue
           chave="$cmd"
-          if [[ -e "${cmd%/}" ]]; then veredito=OK; else veredito=FALSA; motivo="caminho não existe"; fi
+          if [[ -n "$(onde "${cmd%/}")" ]]; then veredito=OK; else veredito=FALSA; motivo="caminho não existe"; fi
         elif [[ "$t" =~ $OUTROS ]]; then
           chave="$cmd $a1"; [[ "$a1" == run || "$a1" == exec ]] && chave+=" $a2"; chave="${chave% }"
           veredito=NAO_VERIFICADA; motivo="'$cmd' não é verificado por este script"
@@ -143,7 +171,7 @@ verifica() {
       FALSA)          echo "FALSA $chave  ($motivo)"; bad=$((bad+1)) ;;
       NAO_VERIFICADA) echo "NAO_VERIFICADA $chave  ($motivo)"; nv=$((nv+1)) ;;
     esac
-  done < <(trechos_de "$arq")
+  done < <(trechos_de "${arq##*/}")
   pms[$arq]="$gs"
   total_afirm=$((total_afirm + ${#agentes[@]}))
 
@@ -155,7 +183,19 @@ verifica() {
 
 for i in "${!arquivos[@]}"; do
   $varios && echo "== ${rotulos[$i]}"
-  verifica "${arquivos[$i]}"
+  arq="${arquivos[$i]}"
+  if [[ -n "${emodulo[$arq]:-}" ]]; then
+    # Módulo: roda de dentro do diretório dele, no mesmo shell (os contadores
+    # são globais). Subagente continua relativo à raiz: .claude/agents/ é um só.
+    d="${arq%/*}"
+    PKG=package.json; [[ -f "$d/package.json" ]] || PKG="$RAIZ/package.json"
+    MAKE=Makefile;    [[ -f "$d/Makefile" ]]     || MAKE="$RAIZ/Makefile"
+    BASE="$RAIZ"
+    cd "$d" && verifica "$arq"; cd "$RAIZ"
+    PKG=package.json; MAKE=Makefile; BASE=""
+  else
+    verifica "$arq"
+  fi
 done
 
 if [[ ${#comandos[@]} -gt 0 ]]; then
@@ -177,7 +217,8 @@ if [[ -f CLAUDE.md && -n "${pms[CLAUDE.md]:-}" ]]; then
   lock=""
   for l in pnpm-lock.yaml yarn.lock package-lock.json bun.lockb bun.lock; do [[ -f $l ]] && { lock=$l; break; }; done
   for arq in "${arquivos[@]}"; do
-    [[ "$arq" == CLAUDE.md || -z "${pms[$arq]:-}" ]] && continue
+    # Módulo fica fora: a verificação dele é afirmação por afirmação.
+    [[ "$arq" == CLAUDE.md || -n "${emodulo[$arq]:-}" || -z "${pms[$arq]:-}" ]] && continue
     comum=false
     for g in ${pms[$arq]}; do [[ " ${pms[CLAUDE.md]} " == *" $g "* ]] && comum=true; done
     $comum && continue

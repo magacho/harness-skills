@@ -50,10 +50,10 @@ if [[ -d "$root/src" ]] && ! printf '%s\n' "${alvos[@]+"${alvos[@]}"}" | grep -q
   [[ ${#modulos[@]} -eq 0 ]] && modulos+=("src")
 fi
 
-# Workspaces mudam a resolução de import: `@escopo/pacote` só vira caminho real
-# quando o gerenciador de pacotes criou os links em node_modules/. Sem eles a
-# ferramenta de grafo registra o import como não resolvido, a aresta some, e um
-# ciclo que passa por ela fica invisível — sem erro, sem aviso.
+# Informativo: se há workspaces e se os links em node_modules/ existem. Nenhum
+# consumidor decide mais por isto: o adaptador mapeia `@escopo/pacote` para o
+# diretório do pacote pelo nome, com ou sem os links (#12). O que ainda não
+# resolver aparece como GRAFO_PARCIAL no boundary-status.
 ws_decl=false; ws_ok=false
 if [[ -f "$root/package.json" ]] \
    && jq -e '(.workspaces | type) as $t | ($t == "array" and (.workspaces | length) > 0)

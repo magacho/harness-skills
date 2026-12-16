@@ -42,7 +42,7 @@ legado_instalado() {
   if [[ "$god" == --god ]]; then
     python3 -c "open('$d/src/cobranca/gigante.js','w').write(chr(10).join(f'const l{i} = {i};' for i in range(1,451))+chr(10))"
   fi
-  "$I/plan-install.sh" "$d" > "$W/$nome.plan.json" 2>/dev/null
+  "$I/plan-install.sh" "$d" --executar-gates > "$W/$nome.plan.json" 2>/dev/null
   "$I/gen-config.sh" "$d" --plan "$W/$nome.plan.json" \
     --owner "Dona Eval <eval@exemplo>" --fase 1 > "$W/$nome.f1.json" 2>/dev/null
 }

@@ -3,7 +3,7 @@
 # (nunca do template) e reprova o repositório que não merece harness.
 
 echo "→ install / plano (read-only)"
-$I/plan-install.sh $F/legado-com-ciclos > "$W/plan-legado.json" 2>/dev/null
+$I/plan-install.sh $F/legado-com-ciclos --executar-gates > "$W/plan-legado.json" 2>/dev/null
 $I/plan-install.sh $F/repo-vazio        > "$W/plan-vazio.json" 2>/dev/null
 $I/plan-install.sh $F/nao-merece-harness > "$W/plan-nao.json" 2>/dev/null
 t "repo vazio → modo scaffold"            "jq -e '.modo==\"scaffold\"' $W/plan-vazio.json"
