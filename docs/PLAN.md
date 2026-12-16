@@ -137,7 +137,7 @@ que parece.
 | **1** | hooks, permissões, comandos, dono, teto | não | gate roda, passa hoje, reprova violação plantada |
 | **2** | **catracas** (fronteira e tamanho) | não | dois baselines commitados; violação nova reprova, antiga não; arquivo acima do teto não cresce |
 | **3** | contexto: raiz enxuta + `CLAUDE.md` por módulo existente | não | toda afirmação executa |
-| **4** | roster onda 1: revisor de mudança, arquiteto | não | cada um declara o que não repete `G3`. Fora do escopo da skill hoje — com uma exceção: o template do modo B já traz `.claude/agents/architect.md`, então projeto novo nasce com metade da onda |
+| **4** | roster onda 1: revisor de mudança, arquiteto | não | cada um declara o que não repete `G3`. A skill instala o arquiteto nos dois modos (`gen-agents.sh`); o revisor de mudança segue fora — metade da onda, declarada como metade |
 | **5** | piloto de modularização | **sim** | fora do escopo do harness |
 | **6** | catraca apertando | sim | baseline decrescente por sprint |
 

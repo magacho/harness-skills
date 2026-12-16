@@ -53,7 +53,7 @@ não lê a config de lint do projeto. O critério é o mesmo; a confiança, não
 
 | # | critério (regra) | validação no repositório alvo | tipo | prova no produto |
 |---|---|---|---|---|
-| 1 | `CLAUDE.md` raiz, e todo comando citado executa `C4 → R1` | `audit/scripts/check-claims.sh` extrai `` `pnpm x` ``, `` `npm run x` ``, `` `make x` `` e `` `./caminho` `` do markdown; confere script em `package.json`, alvo em `Makefile`, e existência + bit de execução do caminho. Exit 3 se houver afirmação falsa. Na instalação, `plan-install.sh` **executa de verdade** `lint` e `typecheck` | **D** | `10-audit-contexto`; `validate.sh` aplica C4 ao próprio produto |
+| 1 | `CLAUDE.md` raiz, e todo comando citado executa `C4 → R1` | `audit/scripts/check-claims.sh` extrai `` `pnpm x` ``, `` `npm run x` ``, `` `make x` `` e `` `./caminho` `` do markdown; confere script em `package.json`, alvo em `Makefile`, e existência + bit de execução do caminho. Também lê "subagente `x`" no `CLAUDE.md` e em `.claude/commands/*.md` e exige `.claude/agents/x.md` (embutidos do Claude Code à parte). Exit 3 se houver afirmação falsa. Na instalação, `plan-install.sh` **executa de verdade** `lint` e `typecheck` | **D** | `10-audit-contexto`, `93-agentes`; `validate.sh` aplica C4 ao próprio produto |
 | 2 | `CLAUDE.md` por módulo, com o que importa e o que não importa `C3 → R1,R4` | contagem: `detect-stack.sh → claude_md_module_count`. Conteúdo: `gen-config.sh --fase 3` deriva a linha "hoje importa" do **grafo real** (adaptador → `jq`), e escreve `NÃO APURADO` quando não conseguiu ler o grafo, em vez de afirmar "não importa nada". A linha "o que este módulo faz" fica em branco de propósito | **D** (grafo) + **IA** (semântica) | `50-retrofit`, `90-scaffold` |
 | 3 | Nenhuma garantia depende de configuração pessoal `D1 → R8` | por construção: gate, adaptador e baselines são escritos em `.harness/**` versionado, e as permissões em `.claude/settings.json` do projeto — nada mora em config de usuário. Em repositório alheio, é leitura (audit §3.1) | **D** (construção) + **IA** (auditoria) | `50-retrofit` (gate e adaptador dentro do repo) |
 | 4 | Hook por edição assíncrono, silencioso, não escreve no contexto `V1 → R9` | por construção: `async: true` no `settings.json`, `on-edit.sh` sempre sai 0, formatador com saída para `/dev/null`; o hook só registra caminho em `/tmp/cc-touched-$sid-$aid.txt` (shard por agente, V2) | **D** (construção); auditoria **IA** | `55-merge-settings` (a entrada `PostToolUse` sobrevive ao merge) |
@@ -71,7 +71,7 @@ não lê a config de lint do projeto. O critério é o mesmo; a confiança, não
 | 16 | Nenhum arquivo do harness contém segredo `A5 → R5` | `deny` de `Read(./.env*)`, `Read(./**/.env*)` e `Read(./**/secrets/**)` — isso impede **ler**, não detecta segredo já escrito. Nenhum script do `audit` varre o repositório alvo | **P** + **✗** | `validate.sh` varre o próprio produto (`AKIA…`, `BEGIN … PRIVATE KEY`) |
 | 17 | Hook que decide deixa trilha, sem falhar, bloquear ou vazar argumento `V12 → R6` | `.harness/log.sh` é sourceado pelos três hooks que decidem — `guard-prod`, `verify`, `on-edit` — e `cleanup.sh` fica **deliberadamente** fora, porque apaga rastro de sessão. A casca `harness_log() { { … } >/dev/null 2>&1 \|\| true; }` é o que torna "não derruba o hook" estrutural em vez de disciplina; `harness_bin` é o que torna "não vaza" estrutural, gravando só o primeiro token no veredito permissivo, e o truncamento de `subject` mora no emissor, não no chamador — regra de vazamento que depende de cada call site lembrar já vazou | **D** | `75-telemetria`: trilha sem permissão de escrita com o guard ainda negando; `API_KEY=` e senha de URL ausentes do arquivo; stdout vazio no caminho permissivo. `validate.sh` reprova hook que monta JSON por fora do emissor, `cleanup.sh` instrumentado, e a perda da casca |
 | 18 | A estatística distingue zero medido de zero desconhecido `V13 → R6` | `stats.sh` calcula `cobre_a_janela` a partir do primeiro evento da trilha e da janela pedida, e o texto humano tem três saídas diferentes para "0 bloqueios": trilha vazia (*sem dado*), trilha que cobre (*é um fato sobre o repositório*) e trilha curta (*não há dado sobre o resto*). O que vem dos transcripts é rotulado `RECONSTRUÍDO`, e `permissao.allow_efetivo` é `null` — não `true` — quando não há transcript | **D** | `75-telemetria`: os três ramos, e o `null` do modo de permissão desconhecido. `validate.sh` exige `cobre_a_janela` e o rótulo de reconstrução |
-| 19 | Cada subagente declara o que não repete `G3 → R9` | texto de `.claude/agents/architect.md`, lido. No modo A a onda 1 do roster (`HARNESS.md` §8) **não é instalada**, e isso é dito na entrega em vez de ficar como omissão; no modo B o `architect` vem no template e o revisor de mudança não — metade da onda, declarada como metade | **IA** | — |
+| 19 | Cada subagente declara o que não repete `G3 → R9` | `.claude/agents/architect.md`, instalado nos dois modos por `gen-agents.sh`, tem a seção "O que você NÃO repete" gerada do estado (gate de fronteira se existe, gate de tamanho, a parte do `/review`). Read-only por permissão — `tools: Read, Grep, Glob` (`G2`). Se o que ele diz é suficiente continua sendo leitura. O revisor de mudança não é instalado — metade da onda, declarada como metade | **D** (presença) + **IA** (conteúdo) | `93-agentes`; `validate.sh` reprova agente sem a seção ou com ferramenta de escrita |
 
 ## 4. Os gates no repositório instalado
 
@@ -170,8 +170,8 @@ O que o checklist afirma e a implementação ainda não mede:
    têm eval próprio: um `verify.sh` que passasse a falar no caminho verde não
    reprovaria nada hoje.
 5. **G3 (item 19)** depende de leitura, e o roster que ele governa só é instalado
-   pela metade (o `architect`, e só no modo B) — a conformidade do item fica com
-   quem instalar o resto à mão.
+   pela metade (o `architect`, nos dois modos) — a conformidade do item fica com
+   quem instalar o revisor de mudança à mão.
 6. **A granularidade do hook enxertado (V12, item 17).** Em `guard-prod.sh`
    editado à mão, o bloqueio entra na trilha sem rótulo de motivo, e em
    `verify.sh` editado à mão os vereditos `skip` e `released` não são
@@ -202,6 +202,9 @@ motivo** — a mesma regra D4 que a skill cobra dos outros.
 
 ## Histórico
 
+- **1.4** — item 19: o `architect` passa a ser instalado nos dois modos, e a
+  presença da seção "não repete" e o read-only por permissão ganham eval
+  (`93-agentes`). Item 1: `check-claims.sh` também verifica subagente citado.
 - **1.3** — itens 17 e 18 (V12 e V13, telemetria) entram na tabela e o roster vira
   item 19. A §4 ganha a trilha: a única linha da tabela de gates que **nunca**
   bloqueia, o que é o desenho e não uma limitação. Lacuna §6.6 registra a

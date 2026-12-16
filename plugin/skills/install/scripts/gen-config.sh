@@ -143,6 +143,19 @@ if [[ "$fase" == 1 ]]; then
       telemetria+=("$enxerto")
     fi
   done
+  # Subagentes ANTES dos comandos: o /review delega ao `architect` só se ele
+  # estiver no disco (#4). A fronteira que o agente audita vem do plano — os
+  # módulos que ESTE repositório tem —, nunca do vocabulário do template (C6 → R7).
+  agentes=()
+  for m in "${modulos[@]+"${modulos[@]}"}"; do agentes+=(--modulo "$m"); done
+  [[ -n "$adapter" ]] && agentes+=(--gate "./.harness/gate-boundaries.sh" --config "$bcfg")
+  if ags=$("$here/gen-agents.sh" "$root" "${agentes[@]+"${agentes[@]}"}"); then
+    mapfile -t _e < <(jq -r '.escritos[]' <<<"$ags"); escritos+=("${_e[@]+"${_e[@]}"}")
+    mapfile -t _p < <(jq -r '.pulados[]' <<<"$ags");  pulados+=("${_p[@]+"${_p[@]}"}")
+  else
+    pulados+=(".claude/agents/ — gen-agents.sh falhou; subagentes NÃO instalados")
+  fi
+
   # Comandos: uma fonte só para os dois modos (gen-commands.sh). /ship só cita
   # comando que EXISTE — C4 → R1 aplicada onde a instrução falsa nasceria: um
   # comando inventado aqui é obedecido com confiança.

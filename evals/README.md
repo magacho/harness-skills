@@ -32,6 +32,7 @@ os mesmos).
 | `80-sem-adaptador` | D4: a lacuna é dita, e a catraca de tamanho continua valendo |
 | `90-scaffold` | modo B: nomes do domínio real, baselines vazios, teto absoluto |
 | `92-comandos` | os dois modos instalam os comandos da mesma fonte; a diferença é só a derivada do estado |
+| `93-agentes` | o `architect` vai para os dois modos, de uma fonte só, com a fronteira do repositório real; citar subagente inexistente é instrução falsa |
 | `95-fumaca` | V9 de ponta a ponta, com a ferramenta de verdade |
 
 **Cada caso monta o próprio repositório**, por `legado_instalado <nome>`. Antes

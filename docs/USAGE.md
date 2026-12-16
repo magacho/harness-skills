@@ -450,12 +450,11 @@ Planta uma violação por gate, confirma que cada um reprova, remove. **Gate que
 nunca reprovou não é gate.** Reporta por gate, e só sai 3 quando nenhum dos dois
 pôde ser provado. Se falhar, a instalação **não** está concluída.
 
-A skill encerra dizendo o que **não** instalou: no modo A, a fase 4 do `PLAN.md`
-inteira — o roster da onda 1, revisor de mudança e arquiteto, é trabalho manual.
-No modo B a conta é diferente: o template traz `.claude/agents/architect.md`, e o
-scaffold o copia, então projeto novo sai com **metade** da onda 1 — falta o
-revisor de mudança. Nos dois casos a skill diz qual metade falta, em vez de
-deixar como omissão.
+A skill encerra dizendo o que **não** instalou. Os dois modos saem com **metade**
+da onda 1 do `PLAN.md` §4: o `gen-agents.sh` instala `.claude/agents/architect.md`
+— no legado, com os módulos do plano e a config de fronteira real, nunca com o
+vocabulário do template — e o `/review` delega a ele. Falta o revisor de
+mudança, e a skill diz isso em vez de deixar como omissão.
 
 ---
 
