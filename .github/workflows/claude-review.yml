@@ -16,15 +16,16 @@ on:
   pull_request:
     types: [opened, synchronize, ready_for_review, reopened, labeled]
 
-concurrency:
-  group: claude-review-${{ github.event.pull_request.number }}
-  cancel-in-progress: true
-
 jobs:
   review:
     if: >-
       github.event.pull_request.draft == false &&
       (github.event.action != 'labeled' || github.event.label.name == 'claude-review')
+    # No job, não no workflow: assim um rótulo qualquer (job pulado) não
+    # cancela uma revisão em andamento.
+    concurrency:
+      group: claude-review-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
