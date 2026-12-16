@@ -73,19 +73,16 @@ if [[ "$merece" == true ]]; then
 fi
 
 # ------------------------------------------------------------- módulos
-# C6/P7 → R7: os nomes vêm do projeto. Nunca renomeamos para domain/data, nunca
-# comparamos com o template.
-modulos=(); alvos=()
-for parent in modules packages apps libs services src; do
-  [[ -d "$root/$parent" ]] || continue
-  while IFS= read -r d; do
-    [[ -n "$d" ]] || continue
-    find "$d" -type f \( -name '*.ts' -o -name '*.tsx' -o -name '*.js' -o -name '*.jsx' -o -name '*.py' \) \
-      -print -quit 2>/dev/null | grep -q . && modulos+=("${d#"$root"/}")
-  done < <(find "$root/$parent" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | sort)
-  [[ ${#modulos[@]} -gt 0 ]] && { alvos+=("$parent"); break; }
-done
-if [[ ${#modulos[@]} -eq 0 && -d "$root/src" ]]; then modulos+=("src"); alvos+=("src"); fi
+# Módulos e alvos vêm do harness:audit, como a detecção de stack: o audit e o
+# plano tinham cada um o seu laço, e os dois paravam no primeiro diretório-pai
+# que casava — num monorepo com packages/ e apps/, apps/ ficava fora de tudo.
+MODTARGETS="$here/../../audit/scripts/module-targets.sh"
+[[ -x "$MODTARGETS" ]] || { echo "plan-install: $MODTARGETS ausente — a detecção é do harness:audit." >&2; exit 1; }
+modjson=$("$MODTARGETS" "$root") || { echo "plan-install: module-targets falhou." >&2; exit 1; }
+mapfile -t modulos < <(jq -r '.modulos[]' <<<"$modjson")
+mapfile -t alvos < <(jq -r '.alvos[]' <<<"$modjson")
+ws_decl=$(jq -r '.workspaces.declarados' <<<"$modjson")
+ws_ok=$(jq -r '.workspaces.resolvidos' <<<"$modjson")
 [[ ${#alvos[@]} -eq 0 && $modo == retrofit ]] && alvos+=(".")
 
 # ------------------------------------------------------ gates que passam hoje
@@ -178,6 +175,10 @@ fi
 # ------------------------------------------------------------ pendências
 pend=()
 [[ -f "$root/ops/investigate.sh" ]] || pend+=("A3 → R5: não há script de investigação read-only. O harness instala sem ele; escreva um para a sua stack e o gate de conformidade fecha.")
+# Sem os links de workspace, import por nome de pacote não vira aresta: ciclo que
+# passa por ele não aparece no baseline nem no gate. Instalar dependências é
+# escrita que o plano não faz por conta própria — então diz em voz alta.
+[[ $adapter != null && $ws_decl == true && $ws_ok == false ]] && pend+=("D4 → R10: o repositório declara workspaces, mas não há node_modules/. Import por nome de pacote (@escopo/pacote) fica sem resolver: a aresta some do grafo, e ciclo que passa por ela não entra no baseline nem é barrado pelo gate. Instale as dependências antes da fase 2 e o grafo fica completo.")
 [[ $adapter == null ]] && pend+=("D4 → R10: $adapter_reason. Todo o resto instala; o gate de fronteira NÃO fica disponível. A catraca de TAMANHO não depende de adaptador e fica ativa mesmo assim.")
 [[ $n_grandes -gt 0 ]] && pend+=("V10 → R4: $n_grandes arquivo(s) já passam de $SIZE_TETO linhas (o maior: $maior_arq, $maior_n). Entram no baseline e param de crescer; reduzi-los é trabalho à parte, nunca requisito da instalação.")
 [[ "$lint_st" == vermelho ]] && pend+=("lint reprova hoje ($lint_cmd). Fica FORA do gate de turno — ligá-lo reprovaria trabalho legítimo. Verde o lint e ligue depois.")

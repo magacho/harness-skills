@@ -151,6 +151,21 @@ grep -q "Bash(git tag:\*)" plugin/skills/install/scripts/gen-config.sh \
 [[ -f evals/cases/05-guard-prod.sh ]] \
   || err "a trava de produção não tem eval — V9 aplicado a A2"
 
+echo "→ detecção de módulos e alvos mora em um lugar só"
+# Plano e audit tinham cada um o seu laço sobre os diretórios-pai, e os dois
+# paravam no primeiro que casava: num monorepo, apps/ ficava fora do gate.
+MT=plugin/skills/audit/scripts/module-targets.sh
+[[ -x $MT ]] || err "$MT ausente ou sem bit de execução"
+for consumidor in plugin/skills/install/scripts/plan-install.sh \
+                  plugin/skills/audit/scripts/boundary-status.sh; do
+  grep -q 'module-targets.sh' "$consumidor" \
+    || err "$consumidor não detecta alvos por module-targets.sh"
+  grep -qE 'for parent in ' "$consumidor" \
+    && err "$consumidor tem laço próprio sobre os diretórios-pai — foi assim que o monorepo perdeu apps/"
+done
+grep -qwE 'break' $MT && err "$MT voltou a parar no primeiro diretório-pai"
+[[ -f evals/cases/42-monorepo.sh ]] || err "monorepo sem eval (PLAN.md §7, formato 2)"
+
 echo "→ varredura de arquivo-fonte mora em um lugar só"
 GS=plugin/skills/install/assets/gate/size.sh
 grep -q -- '--measure' $GS || err "o gate não expõe --measure: os consumidores voltam a reimplementar find"

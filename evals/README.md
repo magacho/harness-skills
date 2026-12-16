@@ -24,6 +24,7 @@ os mesmos).
 | `20-version` | `/harness:version`: as duas versões e a divergência entre elas |
 | `30-adapter` | contrato de quatro verbos, e o grafo TypeScript |
 | `40-plan` | `plan-install.sh`: modo, módulos do projeto, gates de hoje, veredito |
+| `42-monorepo` | monorepo TS: `packages/` e `apps/` entram nos dois gates e no contexto; workspace sem links é pendência dita |
 | `50-retrofit` | modo A: fases 1 e 3, idempotência, dono obrigatório |
 | `55-merge-settings` | o merge de `settings.json`: união, substituição, e a recusa |
 | `60-catraca-fronteira` | presença: diferença de conjunto, baseline só encolhe |
@@ -51,6 +52,7 @@ defeito que a divisão produziu na primeira tentativa.
 | `sem-harness/` | repositório cru não quebra a auditoria |
 | `repo-vazio/` | modo B, o trilho de greenfield |
 | `nao-merece-harness/` | **eval negativo:** script de uso único. A skill diz não |
+| `monorepo-ts/` | **monorepo** com `packages/*` e `apps/*`: ciclo entre pacotes, app que importa o interior de outro app, import por nome de workspace |
 | `ts-com-ciclo/` | **grafo TypeScript** com ciclo, órfão e imports sem extensão |
 | `legado-customizado/` | `.claude/settings.json` escrito à mão: cinco negações, um allow, um hook próprio e uma chave que o harness não conhece. Cada um é um caminho de perda do merge |
 | `depcruise-bruto.json` | saída gravada da ferramenta: `normalize` e catraca rodam offline |
@@ -158,11 +160,29 @@ trilha, e rodar a instalação de novo não enxerta uma segunda camada. Sem essa
 última verificação cada bloqueio valeria duas linhas e a estatística mostraria o
 dobro do que aconteceu — foi o primeiro defeito que a suíte pegou.
 
+## O monorepo que ficava com metade fora do gate
+
+`plan-install.sh` e `boundary-status.sh` procuravam módulos em `modules packages
+apps libs services src` e **paravam no primeiro diretório-pai que casava**. Num
+monorepo com `packages/` e `apps/`, `apps/` ficava fora de `boundary.targets`, de
+`size.targets` e do contexto — e o gate reportava verde sobre o que olhou. Todo
+fixture tinha um pai só, então nenhum eval reprovava.
+
+A detecção agora mora em um lugar só, `audit/scripts/module-targets.sh`, e os
+dois consumidores chamam em vez de reimplementar o laço. `42-monorepo` reprova 16
+vezes contra o código anterior. Os dois evals que fecham o argumento são o god
+file plantado em `apps/` entrando na catraca de tamanho (sem rede) e o ciclo
+**novo** plantado em `apps/` reprovando o gate instalado (com rede).
+
+O import por nome de workspace (`@mono/core`) é a outra metade: sem
+`node_modules/`, o `dependency-cruiser` o registra como não resolvido e a aresta
+some do grafo. Instalar dependências é escrita que o plano não faz sozinho, então
+vira pendência `D4 → R10` no plano e aviso `WORKSPACES_SEM_LINKS` no audit.
+
 ## Cobertura que falta
 
 Antes do primeiro release público (ver `docs/PLAN.md` §7):
 
-- Monorepo com pacotes
 - Repositório com harness de outra ferramenta (`.cursorrules`, `AGENTS.md`)
 - Repositório de terceiro. Harness testado só na casa do autor sempre parece
   funcionar.

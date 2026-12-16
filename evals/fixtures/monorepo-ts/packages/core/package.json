@@ -1,0 +1,1 @@
+{ "name": "@mono/core", "private": true, "main": "src/index.ts" }

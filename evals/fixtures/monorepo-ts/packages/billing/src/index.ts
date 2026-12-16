@@ -1,0 +1,1 @@
+export { faturar } from "./faturar";

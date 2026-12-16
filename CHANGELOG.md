@@ -3,6 +3,24 @@
 Skill que modifica repositório alheio sem changelog é impossível de adotar com
 confiança.
 
+## [Não lançado]
+
+### Corrigido
+- **Monorepo ficava com metade fora do gate.** `plan-install.sh` e
+  `boundary-status.sh` paravam no primeiro diretório-pai que casava: com
+  `packages/` e `apps/`, só `packages/` entrava em `boundary.targets`,
+  `size.targets` e no contexto, e o gate reportava verde sobre o que olhou.
+  Agora entram **todos** os pais com código, e um `CLAUDE.md` por pacote.
+
+### Adicionado
+- **`audit/scripts/module-targets.sh`** — detecção única de módulos e alvos,
+  chamada pelo plano e pelo audit em vez de dois laços que divergiam.
+- **Pendência `D4 → R10` de workspace sem links**: repositório com
+  `workspaces` (ou `pnpm-workspace.yaml`) e sem `node_modules/` tem import por
+  nome de pacote fora do grafo. O plano diz isso; o audit avisa
+  `WORKSPACES_SEM_LINKS` e trata a contagem como piso.
+- **`42-monorepo`** e o fixture `monorepo-ts/` — formato 2 do `PLAN.md` §7.
+
 ## [0.3.0] — 2026-08-27
 
 O harness instalava quatro hooks e dois gates, e **nenhum deixava rastro**. O
