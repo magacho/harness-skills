@@ -148,3 +148,8 @@ t "script contra o package.json do módulo"     "grep -q '^OK    npm test' $W/te
 t "caminho relativo ao módulo"                 "grep -q '^OK    src/util.js' $W/terc-modulo.out && grep -q '^FALSA src/sumiu.js' $W/terc-modulo.out"
 t "caminho relativo à raiz também vale"        "grep -q '^OK    packages/a/' $W/terc-modulo.out"
 t "afirmação falsa de módulo reprova"          "grep -q '^rc=3' $W/terc-modulo.out"
+mkdir -p "$PM/node_modules/dep" "$PM/dist"
+printf 'Rode `npm run inexistente`.\n' > "$PM/node_modules/dep/AGENTS.md"
+printf 'Rode `npm run inexistente`.\n' > "$PM/dist/CLAUDE.md"
+t "node_modules/ e dist/ da raiz ficam de fora" \
+  "! $A/check-claims.sh $PM 2>&1 | grep -qE '^== (node_modules|dist)/'"

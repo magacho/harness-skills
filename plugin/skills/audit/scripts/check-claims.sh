@@ -29,9 +29,11 @@ while IFS= read -r f; do
   r=$(realpath "$f" 2>/dev/null) || continue
   [[ -f "$r" && -z "${real[$r]:-}" ]] || continue
   real[$r]=1; modulos+=("$f"); emodulo[$f]=1
-done < <(find . -mindepth 2 \( -name node_modules -o -name .git -o -name .harness -o -name .claude \
+# Sem -mindepth: com ele o find não poda node_modules/ e dist/ da raiz (nível 1).
+# O -path './*/*' é que tira os da raiz, já verificados acima.
+done < <(find . \( -name node_modules -o -name .git -o -name .harness -o -name .claude \
            -o -name dist -o -name build -o -name vendor -o -name .venv \) -prune \
-           -o \( -name CLAUDE.md -o -name AGENTS.md \) -print 2>/dev/null | sort)
+           -o \( -name CLAUDE.md -o -name AGENTS.md \) -path './*/*' -print 2>/dev/null | sort)
 for f in "${modulos[@]+"${modulos[@]}"}"; do arquivos+=("$f"); rotulos+=("$f (módulo)"); done
 
 # Os comandos do projeto entram só pela checagem de subagente (#4): é onde o
