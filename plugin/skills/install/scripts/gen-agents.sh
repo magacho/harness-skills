@@ -23,7 +23,7 @@
 set -uo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 src="$here/../assets/agents"
-VERSION="0.3.0"
+VERSION="0.4.0"
 
 repo=""; modulos=(); gate=""; cfg=""
 while [[ $# -gt 0 ]]; do

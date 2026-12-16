@@ -5,6 +5,19 @@ confiança.
 
 ## [Não lançado]
 
+## [0.4.0] — 2026-12-16
+
+A 0.3.0 registrava o que o harness fazia, mas ele só tinha ida: instalava e não
+sabia sair. E a mesma política ainda morava em mais de uma cópia — os comandos de
+cada modo, o laço que acha os módulos — divergindo em silêncio. Esta versão
+fecha os dois lados. `harness:remove` desinstala pela marca de versão e devolve o
+`settings.json` do projeto byte a byte; comando, agente e detecção de alvo passam
+a ter uma fonte só, e o `validate.sh` reprova a segunda cópia.
+
+Também é a primeira versão testada fora de casa: seis repositórios de terceiros
+viraram eval, o monorepo passa a ter todos os pacotes no gate, e instrução de
+outra ferramenta (`AGENTS.md`, `.cursorrules`) vira achado com C4.
+
 ### Documentação — mapa da estrutura e proposta de gates de teste
 - `docs/ESTRUTURA.md`: mapa das peças existentes (skills, scripts, hooks, gates,
   catracas, regras por família, trilha, evals) e do que não existe. `validate.sh`
